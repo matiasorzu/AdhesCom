@@ -54,7 +54,7 @@ class AuthController extends Controller
         RateLimiter::clear($clave);
         $request->session()->regenerate();
 
-        return redirect()->intended('/');
+        return redirect()->intended(route('panel'));
     }
 
     public function cerrarSesion(Request $request): RedirectResponse

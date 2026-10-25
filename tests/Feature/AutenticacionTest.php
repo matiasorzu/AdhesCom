@@ -24,7 +24,7 @@ class AutenticacionTest extends TestCase
     {
         $this->actingAs(User::factory()->create())
             ->get('/login')
-            ->assertRedirect('/');
+            ->assertRedirect('/panel');
     }
 
     public function test_el_usuario_inicia_sesion_con_credenciales_correctas(): void
@@ -32,7 +32,7 @@ class AutenticacionTest extends TestCase
         $usuario = User::factory()->create();
 
         $this->post('/login', ['email' => $usuario->email, 'password' => 'password'])
-            ->assertRedirect('/');
+            ->assertRedirect('/panel');
 
         $this->assertAuthenticatedAs($usuario);
     }
@@ -103,7 +103,7 @@ class AutenticacionTest extends TestCase
         $usuario = User::factory()->create(['organizacion_id' => $organizacion->id]);
 
         $this->post('/login', ['email' => $usuario->email, 'password' => 'password'])
-            ->assertRedirect('/');
+            ->assertRedirect('/panel');
 
         $this->assertAuthenticatedAs($usuario);
     }
@@ -113,7 +113,7 @@ class AutenticacionTest extends TestCase
         $usuario = User::factory()->create(['rol' => Rol::AdministradorPlataforma]);
 
         $this->post('/login', ['email' => $usuario->email, 'password' => 'password'])
-            ->assertRedirect('/');
+            ->assertRedirect('/panel');
 
         $this->assertAuthenticatedAs($usuario);
     }
