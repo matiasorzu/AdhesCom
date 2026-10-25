@@ -10,6 +10,19 @@
     <nav class="navbar navbar-dark bg-primary">
         <div class="container">
             <a class="navbar-brand" href="{{ url('/') }}">{{ config('app.name') }}</a>
+
+            @auth
+                <div class="d-flex align-items-center gap-3">
+                    <span class="navbar-text text-white">
+                        {{ auth()->user()->name }}
+                        <span class="badge bg-light text-primary">{{ auth()->user()->rol->etiqueta() }}</span>
+                    </span>
+                    <form method="POST" action="{{ route('logout') }}" class="m-0">
+                        @csrf
+                        <button type="submit" class="btn btn-outline-light btn-sm">Cerrar sesión</button>
+                    </form>
+                </div>
+            @endauth
         </div>
     </nav>
 
