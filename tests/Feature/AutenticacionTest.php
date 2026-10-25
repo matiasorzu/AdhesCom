@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Rol;
+use App\Models\Organizacion;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -81,6 +82,40 @@ class AutenticacionTest extends TestCase
 
         $this->assertGuest();
         $this->assertStringStartsWith('Demasiados intentos.', session('errors')->first('email'));
+    }
+
+    public function test_rechaza_el_acceso_si_la_organizacion_no_esta_aprobada(): void
+    {
+        $organizacion = Organizacion::factory()->create(['estado' => 'pendiente']);
+        $usuario = User::factory()->create(['organizacion_id' => $organizacion->id]);
+
+        $this->post('/login', ['email' => $usuario->email, 'password' => 'password'])
+            ->assertSessionHasErrors([
+                'email' => 'Tu organización no está aprobada para operar. Comunicate con el administrador de la plataforma.',
+            ]);
+
+        $this->assertGuest();
+    }
+
+    public function test_permite_el_acceso_si_la_organizacion_esta_aprobada(): void
+    {
+        $organizacion = Organizacion::factory()->create(['estado' => 'aprobada']);
+        $usuario = User::factory()->create(['organizacion_id' => $organizacion->id]);
+
+        $this->post('/login', ['email' => $usuario->email, 'password' => 'password'])
+            ->assertRedirect('/');
+
+        $this->assertAuthenticatedAs($usuario);
+    }
+
+    public function test_el_administrador_de_plataforma_sin_organizacion_inicia_sesion(): void
+    {
+        $usuario = User::factory()->create(['rol' => Rol::AdministradorPlataforma]);
+
+        $this->post('/login', ['email' => $usuario->email, 'password' => 'password'])
+            ->assertRedirect('/');
+
+        $this->assertAuthenticatedAs($usuario);
     }
 
     public function test_el_usuario_cierra_sesion(): void

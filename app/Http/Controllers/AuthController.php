@@ -40,6 +40,17 @@ class AuthController extends Controller
             ]);
         }
 
+        // RN-01: ninguna organización opera sin aprobación del Administrador de Plataforma.
+        $usuario = Auth::user();
+
+        if ($usuario->organizacion_id !== null && $usuario->organizacion?->estado !== 'aprobada') {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'email' => 'Tu organización no está aprobada para operar. Comunicate con el administrador de la plataforma.',
+            ]);
+        }
+
         RateLimiter::clear($clave);
         $request->session()->regenerate();
 
