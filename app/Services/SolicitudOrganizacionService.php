@@ -12,13 +12,9 @@ use App\Mail\SolicitudRechazadaMail;
 use App\Models\Organizacion;
 use App\Models\SolicitudOrganizacion;
 use App\Models\User;
-use Illuminate\Mail\Mailable;
+use App\Services\Concerns\EnviaCredenciales;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Str;
-use Throwable;
 
 /**
  * Solicitud y aprobación de organizaciones. Ninguno de los modelos usa PerteneceAOrganizacion.
@@ -26,7 +22,7 @@ use Throwable;
  */
 class SolicitudOrganizacionService
 {
-    private const LARGO_CONTRASENA = 12;
+    use EnviaCredenciales;
 
     /**
      * @param  array{organizacion_nombre: string, solicitante_nombre: string, solicitante_correo: string, solicitante_telefono: string}  $datos
@@ -193,29 +189,4 @@ class SolicitudOrganizacionService
         return preg_replace('/\s+/u', ' ', trim($nombre));
     }
 
-    private function contrasenaProvisoria(): string
-    {
-        return Str::password(self::LARGO_CONTRASENA);
-    }
-
-    /**
-     * Se llama después de confirmar la transacción: si falla, la revisión se mantiene.
-     */
-    private function enviar(string $destinatario, Mailable $correo): bool
-    {
-        try {
-            Mail::to($destinatario)->send($correo);
-
-            return true;
-        } catch (Throwable $e) {
-            // Sin el contenido del correo: incluiría la contraseña provisoria.
-            Log::error('No se pudo enviar el correo de solicitud de organización.', [
-                'destinatario' => $destinatario,
-                'correo' => $correo::class,
-                'error' => $e->getMessage(),
-            ]);
-
-            return false;
-        }
-    }
 }
