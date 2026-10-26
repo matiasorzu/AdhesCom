@@ -9,6 +9,7 @@ use App\Http\Controllers\PublicoController;
 use App\Http\Controllers\RetiroController;
 use App\Http\Controllers\SolicitudOrganizacionController;
 use App\Http\Controllers\TesoreriaController;
+use App\Http\Controllers\UnidadesController;
 use App\Http\Controllers\UsuarioOrganizacionController;
 use Illuminate\Support\Facades\Route;
 
@@ -48,6 +49,10 @@ Route::middleware('auth')->group(function () {
         ->except(['index', 'show'])
         ->parameters(['adhesiones' => 'adhesion'])
         ->middleware('rol:administrador_organizacion');
+
+    Route::get('/adhesiones/{adhesion}/unidades', [UnidadesController::class, 'index'])
+        ->middleware('rol:administrador_organizacion')
+        ->name('adhesiones.unidades');
 
     Route::resource('adhesiones', AdhesionController::class)
         ->only(['index', 'show'])

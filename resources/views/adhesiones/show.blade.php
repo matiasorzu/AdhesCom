@@ -79,6 +79,10 @@
         </tbody>
     </table>
 
+    @if (auth()->user()->rol === \App\Enums\Rol::AdministradorOrganizacion)
+        <a href="{{ route('adhesiones.unidades', $adhesion) }}" class="btn btn-outline-primary mb-3">Estado de unidades</a>
+    @endif
+
     @if (auth()->user()->rol === \App\Enums\Rol::AdministradorOrganizacion && $modificable)
         <div class="d-flex gap-2">
             <a href="{{ route('adhesiones.edit', $adhesion) }}" class="btn btn-outline-secondary">Editar</a>

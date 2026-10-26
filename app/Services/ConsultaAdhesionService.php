@@ -27,29 +27,41 @@ class ConsultaAdhesionService
      */
     public function resumen(Adhesion $adhesion): array
     {
+        $conteo = $this->conteoPorEstado($adhesion);
+        $total = $conteo['total'];
+        $vendidas = $conteo[EstadoUnidad::Vendida->value] + $conteo[EstadoUnidad::Retirada->value];
+
+        return [
+            'total' => $total,
+            'vendidas' => $vendidas,
+            'disponibles' => $conteo[EstadoUnidad::Disponible->value],
+            'en_proceso' => $conteo[EstadoUnidad::Reservada->value],
+            'extraordinarias' => $conteo[EstadoUnidad::Extraordinaria->value],
+            'monto_recaudado' => $vendidas * $adhesion->precio_unitario,
+            'porcentaje' => $total === 0 ? 0 : intdiv($vendidas * 100, $total),
+        ];
+    }
+
+    /**
+     * Cantidad de unidades por estado efectivo, en una sola consulta, más el total sin extraordinarias.
+     *
+     * @return array{total: int, disponible: int, reservada: int, vendida: int, retirada: int, extraordinaria: int}
+     */
+    public function conteoPorEstado(Adhesion $adhesion): array
+    {
         $ahora = now();
 
         $fila = $this->unidades($adhesion)
             ->toBase()
             ->selectRaw('SUM(estado <> ?) AS total', [EstadoUnidad::Extraordinaria->value])
-            ->selectRaw('SUM(estado IN (?, ?)) AS vendidas', [EstadoUnidad::Vendida->value, EstadoUnidad::Retirada->value])
-            ->selectRaw('SUM(estado = ? OR (estado = ? AND reservada_hasta <= ?)) AS disponibles', [EstadoUnidad::Disponible->value, EstadoUnidad::Reservada->value, $ahora])
-            ->selectRaw('SUM(estado = ? AND reservada_hasta > ?) AS en_proceso', [EstadoUnidad::Reservada->value, $ahora])
-            ->selectRaw('SUM(estado = ?) AS extraordinarias', [EstadoUnidad::Extraordinaria->value])
+            ->selectRaw('SUM(estado = ? OR (estado = ? AND reservada_hasta <= ?)) AS disponible', [EstadoUnidad::Disponible->value, EstadoUnidad::Reservada->value, $ahora])
+            ->selectRaw('SUM(estado = ? AND reservada_hasta > ?) AS reservada', [EstadoUnidad::Reservada->value, $ahora])
+            ->selectRaw('SUM(estado = ?) AS vendida', [EstadoUnidad::Vendida->value])
+            ->selectRaw('SUM(estado = ?) AS retirada', [EstadoUnidad::Retirada->value])
+            ->selectRaw('SUM(estado = ?) AS extraordinaria', [EstadoUnidad::Extraordinaria->value])
             ->first();
 
-        $total = (int) $fila->total;
-        $vendidas = (int) $fila->vendidas;
-
-        return [
-            'total' => $total,
-            'vendidas' => $vendidas,
-            'disponibles' => (int) $fila->disponibles,
-            'en_proceso' => (int) $fila->en_proceso,
-            'extraordinarias' => (int) $fila->extraordinarias,
-            'monto_recaudado' => $vendidas * $adhesion->precio_unitario,
-            'porcentaje' => $total === 0 ? 0 : intdiv($vendidas * 100, $total),
-        ];
+        return array_map('intval', (array) $fila);
     }
 
     /**
