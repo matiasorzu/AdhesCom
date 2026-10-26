@@ -30,6 +30,10 @@
                     </form>
                 </div>
             </div>
+
+            <p class="text-center mt-3">
+                ¿Tu organización todavía no tiene cuenta? <a href="{{ route('solicitudes.formulario') }}">Solicitar una organización</a>
+            </p>
         </div>
     </div>
 @endsection

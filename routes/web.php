@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PanelController;
 use App\Http\Controllers\PublicoController;
 use App\Http\Controllers\RetiroController;
+use App\Http\Controllers\SolicitudOrganizacionController;
 use App\Http\Controllers\TesoreriaController;
 use Illuminate\Support\Facades\Route;
 
@@ -17,6 +18,13 @@ Route::controller(PublicoController::class)->name('publico.')->group(function ()
     Route::get('/a/{codigo}/comprar', 'comprar')->name('comprar');
     Route::post('/a/{codigo}/comprar', 'confirmar')->middleware('throttle:publico')->name('confirmar');
     Route::get('/compra/{codigoQr}', 'compra')->name('compra');
+});
+
+// Solicitud de organización por una persona sin cuenta.
+Route::controller(SolicitudOrganizacionController::class)->prefix('solicitar-organizacion')->name('solicitudes.')->group(function () {
+    Route::get('/', 'formulario')->name('formulario');
+    Route::post('/', 'enviar')->middleware('throttle:5,1')->name('enviar');
+    Route::get('/enviada', 'enviada')->name('enviada');
 });
 
 Route::middleware('guest')->group(function () {
