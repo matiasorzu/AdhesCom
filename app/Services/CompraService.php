@@ -4,12 +4,16 @@ namespace App\Services;
 
 use App\Enums\EstadoUnidad;
 use App\Exceptions\AdhesionFueraDePeriodoException;
+use App\Exceptions\CompraRetiradaException;
+use App\Exceptions\CompraYaAnuladaException;
+use App\Exceptions\MotivoAnulacionInvalidoException;
 use App\Exceptions\ReservaVencidaException;
 use App\Models\Adhesion;
 use App\Models\Compra;
 use App\Models\Unidad;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -17,12 +21,14 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Se usa desde rutas públicas: no depende del usuario autenticado y filtra
- * siempre por la adhesión indicada. Se quita solo el scope de organización;
- * el de SoftDeletes se mantiene.
+ * confirmar() se usa desde rutas públicas: no depende del usuario autenticado y
+ * filtra siempre por la adhesión indicada. Se quita solo el scope de organización;
+ * el de SoftDeletes se mantiene. anular() lo usa un usuario autenticado y mantiene
+ * el scope de organización (RN-05).
  */
 class CompraService
 {
+    public const MAXIMO_MOTIVO_ANULACION = 500;
     /**
      * Confirma la compra de las unidades reservadas con ese token.
      *
@@ -99,6 +105,52 @@ class CompraService
         }
 
         return $compra;
+    }
+
+    /**
+     * Anula la compra sin borrarla ni borrar su comprobante: guarda los números de
+     * sus unidades y las devuelve a 'disponible' sin vínculo con la compra.
+     *
+     * @throws MotivoAnulacionInvalidoException
+     * @throws CompraYaAnuladaException
+     * @throws CompraRetiradaException
+     */
+    public function anular(Compra $compra, string $motivo): Compra
+    {
+        $motivo = trim($motivo);
+
+        if ($motivo === '' || mb_strlen($motivo) > self::MAXIMO_MOTIVO_ANULACION) {
+            throw new MotivoAnulacionInvalidoException(self::MAXIMO_MOTIVO_ANULACION);
+        }
+
+        return DB::transaction(function () use ($compra, $motivo) {
+            $compra = Compra::whereKey($compra->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($compra->estaAnulada()) {
+                throw new CompraYaAnuladaException;
+            }
+
+            if ($compra->estaRetirada()) {
+                throw new CompraRetiradaException;
+            }
+
+            $unidades = $compra->unidades()->lockForUpdate()->get();
+
+            // update() masivo no dispara los eventos de RegistraAuditoria: updated_by va a mano.
+            Unidad::whereKey($unidades->modelKeys())->update([
+                'estado' => EstadoUnidad::Disponible->value,
+                'compra_id' => null,
+                'updated_by' => Auth::id(),
+            ]);
+
+            $compra->unidades_anuladas = $unidades->pluck('numero')->sort()->values()->all();
+            $compra->anulada_en = now();
+            $compra->anulada_por = Auth::id();
+            $compra->motivo_anulacion = $motivo;
+            $compra->save();
+
+            return $compra;
+        });
     }
 
     /**

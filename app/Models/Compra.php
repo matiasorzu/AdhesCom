@@ -34,12 +34,19 @@ class Compra extends Model
         return [
             'confirmada_en' => 'datetime',
             'retirada_en' => 'datetime',
+            'anulada_en' => 'datetime',
+            'unidades_anuladas' => 'array',
         ];
     }
 
     public function estaRetirada(): bool
     {
         return $this->retirada_en !== null;
+    }
+
+    public function estaAnulada(): bool
+    {
+        return $this->anulada_en !== null;
     }
 
     public function adhesion(): BelongsTo
@@ -50,6 +57,11 @@ class Compra extends Model
     public function retiradaPor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'retirada_por');
+    }
+
+    public function anuladaPor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'anulada_por');
     }
 
     public function unidades(): HasMany
