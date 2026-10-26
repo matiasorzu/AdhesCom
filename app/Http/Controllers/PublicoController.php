@@ -92,6 +92,12 @@ class PublicoController extends Controller
     {
         $compra = Compra::withoutGlobalScope('organizacion')->where('codigo_qr', $codigoQr)->firstOrFail();
         $adhesion = $this->adhesionesPublicas()->findOrFail($compra->adhesion_id);
+
+        // Sin QR ni descarga: las unidades ya no están vinculadas, se muestran las guardadas al anular.
+        if ($compra->estaAnulada()) {
+            return view('publico.compra-anulada', compact('compra', 'adhesion'));
+        }
+
         $numeros = Unidad::withoutGlobalScope('organizacion')
             ->where('compra_id', $compra->id)
             ->orderBy('numero')

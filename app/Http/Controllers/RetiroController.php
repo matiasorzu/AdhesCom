@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\CompraNoRetirableException;
+use App\Exceptions\QrAnuladoException;
 use App\Exceptions\QrInvalidoException;
 use App\Exceptions\QrYaUtilizadoException;
 use App\Http\Requests\ValidarCodigoQrRequest;
@@ -24,7 +25,7 @@ class RetiroController extends Controller
     {
         try {
             $compra = $servicio->consultar($request->validated('codigo'));
-        } catch (QrInvalidoException|QrYaUtilizadoException $e) {
+        } catch (QrInvalidoException|QrAnuladoException|QrYaUtilizadoException $e) {
             return $this->rechazo($e);
         }
 
@@ -38,7 +39,7 @@ class RetiroController extends Controller
     {
         try {
             $compra = $servicio->confirmar($request->validated('codigo'));
-        } catch (QrInvalidoException|QrYaUtilizadoException|CompraNoRetirableException $e) {
+        } catch (QrInvalidoException|QrAnuladoException|QrYaUtilizadoException|CompraNoRetirableException $e) {
             return $this->rechazo($e);
         }
 
@@ -51,7 +52,11 @@ class RetiroController extends Controller
         return view('retiro.formulario', [
             'rechazo' => $e->getMessage(),
             'color' => $e instanceof QrYaUtilizadoException ? 'warning' : 'danger',
-            'titulo' => $e instanceof QrYaUtilizadoException ? 'Ya retirado' : 'QR no válido',
+            'titulo' => match (true) {
+                $e instanceof QrYaUtilizadoException => 'Ya retirado',
+                $e instanceof QrAnuladoException => 'Compra anulada',
+                default => 'QR no válido',
+            },
         ]);
     }
 }

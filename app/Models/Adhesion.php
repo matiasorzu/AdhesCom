@@ -71,6 +71,11 @@ class Adhesion extends Model
         return $this->hasMany(Unidad::class);
     }
 
+    public function compras(): HasMany
+    {
+        return $this->hasMany(Compra::class);
+    }
+
     /**
      * Solo se reserva y compra entre fecha_inicio y fecha_fin.
      */

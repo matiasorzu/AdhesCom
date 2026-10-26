@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\EstadoUnidad;
 use App\Exceptions\CompraNoRetirableException;
+use App\Exceptions\QrAnuladoException;
 use App\Exceptions\QrInvalidoException;
 use App\Exceptions\QrYaUtilizadoException;
 use App\Models\Compra;
@@ -22,6 +23,7 @@ class RetiroService
      * Devuelve la compra con sus unidades, sin modificar nada.
      *
      * @throws QrInvalidoException
+     * @throws QrAnuladoException
      * @throws QrYaUtilizadoException
      */
     public function consultar(string $codigo): Compra
@@ -33,6 +35,7 @@ class RetiroService
      * Retira la compra completa: todas sus unidades a la vez (RN-03, RN-04).
      *
      * @throws QrInvalidoException
+     * @throws QrAnuladoException
      * @throws QrYaUtilizadoException
      * @throws CompraNoRetirableException
      */
@@ -74,6 +77,10 @@ class RetiroService
     {
         if (! $compra) {
             throw new QrInvalidoException;
+        }
+
+        if ($compra->estaAnulada()) {
+            throw new QrAnuladoException;
         }
 
         if ($compra->estaRetirada()) {
