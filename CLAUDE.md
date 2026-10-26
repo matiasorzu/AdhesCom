@@ -43,6 +43,11 @@ Reglas de negocio y decisiones vigentes:
 - El correo de un usuario es único en toda la plataforma (una persona = una cuenta = una organización).
 - Un usuario nuevo recibe una contraseña provisoria aleatoria por correo, guardada hasheada; el envío se hace después de confirmar la transacción y, si falla, el usuario queda creado y se puede reenviar.
 - El modelo User NO usa PerteneceAOrganizacion (provocaría recursión al autenticar). Toda consulta, creación o modificación de usuarios por un AdministradorOrganizacion debe filtrar explícitamente por su organizacion_id; la organizacion_id de un usuario nuevo se toma SIEMPRE del administrador autenticado, nunca del formulario. Un usuario de otra organización responde 404.
+- Estado efectivo de una unidad: una unidad 'reservada' cuya reservada_hasta ya venció cuenta como 'disponible' en conteos, filtros y consultas, aunque el comando de liberación todavía no haya corrido.
+- Consulta pública (RF-09): muestra, por adhesión, unidades vendidas ('vendida' + 'retirada'), disponibles (estado efectivo), unidades en proceso de compra (reservadas vigentes) y monto recaudado = vendidas × precio_unitario, con barra de progreso. No incluye unidades extraordinarias (pendiente 6) ni los aportes iniciales (reporte final, pendiente). No expone datos personales ni comprobantes.
+- El total de unidades de una adhesión, para la barra de progreso, excluye las extraordinarias.
+- Las compras anuladas nunca cuentan como vendidas ni como aportes.
+- Reporte por adherente (RF-11): agrupa las compras de la organización por nombre, teléfono y correo del comprador, normalizados (nombre y correo sin espacios sobrantes y en minúsculas; teléfono solo con dígitos). Es informativo: no impone ningún límite ni restricción a las compras.
 - Pendiente de definir, no implementar sin consultarme: verificación automática del comprobante (marca "verificada"), envío de correos al comprador.
 
 - Pendiente de definir, no implementar sin consultarme: categorías de adhesión, estado de cierre de la adhesión, reporte final, verificación del comprobante.
