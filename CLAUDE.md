@@ -14,3 +14,16 @@ Reglas de diseño:
 Metodología: Extreme Programming. Trabajamos en iteraciones pequeñas, con pruebas automatizadas y commits frecuentes en Git, en español.
 
 Regla importante: no inventes funcionalidades ni requisitos. Si algo no está definido, preguntame antes de implementarlo. Hay decisiones pendientes que no debés resolver por tu cuenta.
+
+
+Reglas de negocio y decisiones vigentes:
+
+- Una adhesión es una actividad de recaudación. Tiene precio unitario fijo (guaraníes, entero), cantidad de unidades de 1 a 300 inclusive, y fecha de inicio y fin.
+- Al crear una adhesión se generan sus unidades numeradas desde 1, y la numeración es independiente en cada adhesión (RN-02). Todo en una transacción: no puede quedar una adhesión sin sus unidades.
+- Estados de una unidad: disponible, reservada, vendida, retirada, extraordinaria.
+- Una adhesión solo puede editarse o eliminarse si todas sus unidades están en 'disponible' (RN-09).
+- Un adherente compra de 1 a 5 unidades por operación (RN-10). Las unidades elegidas quedan bloqueadas 10 minutos; si la compra no se confirma, vuelven a 'disponible' (RN-11).
+- Un QR corresponde a una compra y agrupa sus unidades; es único en toda la plataforma y solo puede usarse una vez para el retiro, completo y sin retiro parcial (RN-03, RN-04).
+- Ninguna organización opera sin ser aprobada por el Administrador de Plataforma (RN-01). Los usuarios solo operan dentro de su organización (RN-05).
+- El monto inicial (dinero de la comisión o donado) NO forma parte de las unidades: se informa aparte en el reporte final. Todavía no se implementa.
+- Pendiente de definir, no implementar sin consultarme: categorías de adhesión, estado de cierre de la adhesión, reporte final, verificación del comprobante, creación de tesoreros y encargados.
