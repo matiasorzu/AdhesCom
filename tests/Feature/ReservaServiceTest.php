@@ -35,6 +35,25 @@ class ReservaServiceTest extends TestCase
         $this->assertSame(7, $this->unidades($adhesion)->where('estado', EstadoUnidad::Disponible->value)->count());
     }
 
+    public static function cantidadesLimite(): array
+    {
+        return [
+            'una' => [[4]],
+            'cinco' => [[1, 2, 3, 4, 5]],
+        ];
+    }
+
+    #[DataProvider('cantidadesLimite')]
+    public function test_reserva_entre_1_y_5_unidades(array $numeros): void
+    {
+        $adhesion = $this->adhesionConUnidades(10);
+
+        $token = app(ReservaService::class)->reservar($adhesion, $numeros);
+
+        $this->assertSame(count($numeros), $this->unidades($adhesion)->where('reserva_token', $token)
+            ->where('estado', EstadoUnidad::Reservada->value)->count());
+    }
+
     public static function cantidadesInvalidas(): array
     {
         return [
@@ -66,6 +85,23 @@ class ReservaServiceTest extends TestCase
         }
 
         $this->assertSame(EstadoUnidad::Disponible, $this->unidades($adhesion)->where('numero', 1)->first()->estado);
+    }
+
+    public function test_si_una_unidad_de_la_lista_tiene_reserva_vigente_no_reserva_ninguna(): void
+    {
+        $adhesion = $this->adhesionConUnidades(5);
+        $primero = app(ReservaService::class)->reservar($adhesion, [2]);
+
+        try {
+            app(ReservaService::class)->reservar($adhesion, [1, 2, 3]);
+            $this->fail('Se esperaba UnidadNoDisponibleException');
+        } catch (UnidadNoDisponibleException $e) {
+            $this->assertSame([2], $e->numeros);
+        }
+
+        $this->assertSame(EstadoUnidad::Disponible, $this->unidades($adhesion)->where('numero', 1)->first()->estado);
+        $this->assertSame(EstadoUnidad::Disponible, $this->unidades($adhesion)->where('numero', 3)->first()->estado);
+        $this->assertSame($primero, $this->unidades($adhesion)->where('numero', 2)->first()->reserva_token);
     }
 
     public function test_un_numero_inexistente_en_la_adhesion_no_es_reservable(): void

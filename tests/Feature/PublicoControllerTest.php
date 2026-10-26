@@ -82,6 +82,7 @@ class PublicoControllerTest extends TestCase
     {
         $adhesion = $this->adhesionConUnidades(3);
         $this->comprarFlujoCompleto($adhesion, [2]);
+        $compra = Compra::withoutGlobalScopes()->sole();
 
         $this->get(route('publico.adhesion', $adhesion->codigo_publico))
             ->assertOk()
@@ -90,7 +91,9 @@ class PublicoControllerTest extends TestCase
             ->assertSee('Unidad 2 ocupada')
             ->assertDontSee('Ana Pérez')
             ->assertDontSee('ana@example.com')
-            ->assertDontSee('0981000000');
+            ->assertDontSee('0981000000')
+            ->assertDontSee($compra->comprobante)
+            ->assertDontSee($compra->codigo_qr);
     }
 
     public function test_reservar_guarda_el_token_en_la_sesion_y_lleva_al_formulario(): void
@@ -171,6 +174,33 @@ class PublicoControllerTest extends TestCase
     public function test_un_codigo_qr_inexistente_da_404(): void
     {
         $this->get('/compra/'.str_repeat('x', 40))->assertNotFound();
+    }
+
+    public static function camposObligatorios(): array
+    {
+        return [
+            'sin nombre' => ['nombre'],
+            'sin teléfono' => ['telefono'],
+            'sin correo' => ['correo'],
+            'sin comprobante' => ['comprobante'],
+        ];
+    }
+
+    #[DataProvider('camposObligatorios')]
+    public function test_confirmar_sin_un_dato_obligatorio_es_rechazado(string $campo): void
+    {
+        $adhesion = $this->adhesionConUnidades(3);
+        $this->post(route('publico.reservar', $adhesion->codigo_publico), ['numeros' => [1]]);
+
+        $datos = $this->datosComprador();
+        unset($datos[$campo]);
+
+        $this->post(route('publico.confirmar', $adhesion->codigo_publico), $datos)
+            ->assertSessionHasErrors($campo);
+
+        $this->assertSame(0, Compra::withoutGlobalScopes()->count());
+        $this->assertSame([], Storage::disk('local')->allFiles());
+        $this->assertSame(EstadoUnidad::Reservada, $this->unidad($adhesion, 1)->estado);
     }
 
     public function test_el_comprobante_debe_ser_imagen_o_pdf_de_hasta_5_mb(): void
