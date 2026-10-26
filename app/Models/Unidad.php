@@ -54,6 +54,14 @@ class Unidad extends Model
             || ($this->estado === EstadoUnidad::Reservada && $this->reservada_hasta?->isPast());
     }
 
+    /**
+     * Una reserva vencida cuenta como disponible aunque el comando de liberación no haya corrido.
+     */
+    public function estadoEfectivo(): EstadoUnidad
+    {
+        return $this->estaLibre() ? EstadoUnidad::Disponible : $this->estado;
+    }
+
     public function compra(): BelongsTo
     {
         return $this->belongsTo(Compra::class);

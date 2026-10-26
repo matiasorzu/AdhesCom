@@ -6,6 +6,7 @@ use App\Enums\EstadoUnidad;
 use App\Models\Concerns\PerteneceAOrganizacion;
 use App\Models\Concerns\RegistraAuditoria;
 use Database\Factories\AdhesionFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -49,6 +50,16 @@ class Adhesion extends Model
         } while (static::withoutGlobalScopes()->where('codigo_publico', $codigo)->exists());
 
         return $codigo;
+    }
+
+    /**
+     * Adhesiones visibles en las rutas públicas, sin depender de quién tenga sesión.
+     * RN-01: si la organización no está aprobada (pendiente, rechazada o suspendida), no aparecen.
+     */
+    public static function publicas(): Builder
+    {
+        return static::withoutGlobalScope('organizacion')
+            ->whereHas('organizacion', fn (Builder $consulta) => $consulta->where('estado', 'aprobada'));
     }
 
     protected function casts(): array

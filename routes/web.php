@@ -2,12 +2,15 @@
 
 use App\Http\Controllers\AdhesionController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ConsultaPublicaController;
 use App\Http\Controllers\PanelController;
 use App\Http\Controllers\PlataformaController;
 use App\Http\Controllers\PublicoController;
+use App\Http\Controllers\ReporteAdherentesController;
 use App\Http\Controllers\RetiroController;
 use App\Http\Controllers\SolicitudOrganizacionController;
 use App\Http\Controllers\TesoreriaController;
+use App\Http\Controllers\UnidadesController;
 use App\Http\Controllers\UsuarioOrganizacionController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,6 +24,8 @@ Route::controller(PublicoController::class)->name('publico.')->group(function ()
     Route::post('/a/{codigo}/comprar', 'confirmar')->middleware('throttle:publico')->name('confirmar');
     Route::get('/compra/{codigoQr}', 'compra')->name('compra');
 });
+
+Route::get('/a/{codigo}/avance', [ConsultaPublicaController::class, 'avance'])->middleware('throttle:consulta')->name('publico.avance');
 
 // Solicitud de organización por una persona sin cuenta.
 Route::controller(SolicitudOrganizacionController::class)->prefix('solicitar-organizacion')->name('solicitudes.')->group(function () {
@@ -45,6 +50,10 @@ Route::middleware('auth')->group(function () {
         ->except(['index', 'show'])
         ->parameters(['adhesiones' => 'adhesion'])
         ->middleware('rol:administrador_organizacion');
+
+    Route::get('/adhesiones/{adhesion}/unidades', [UnidadesController::class, 'index'])
+        ->middleware('rol:administrador_organizacion')
+        ->name('adhesiones.unidades');
 
     Route::resource('adhesiones', AdhesionController::class)
         ->only(['index', 'show'])
@@ -72,6 +81,10 @@ Route::middleware('auth')->group(function () {
             Route::get('/compras/{compra}/comprobante', 'comprobante')->name('comprobante');
             Route::post('/compras/{compra}/anular', 'anular')->name('anular');
         });
+
+    Route::get('/reportes/adherentes', [ReporteAdherentesController::class, 'index'])
+        ->middleware('rol:administrador_organizacion')
+        ->name('reportes.adherentes');
 
     // {usuario} se resuelve en el controlador, filtrado por la organización del administrador.
     Route::controller(UsuarioOrganizacionController::class)
