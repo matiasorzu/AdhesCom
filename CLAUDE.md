@@ -28,4 +28,11 @@ Reglas de negocio y decisiones vigentes:
 - Ninguna organización opera sin ser aprobada por el Administrador de Plataforma (RN-01). Los usuarios solo operan dentro de su organización (RN-05).
 - Solo se puede reservar y comprar en una adhesión abierta: su organización está aprobada (RN-01) y la fecha actual está entre fecha_inicio y fecha_fin. Esta condición vive en Adhesion::estaAbiertaParaCompra() y la comprueban tanto la reserva como la confirmación de la compra. El rango de fechas es una decisión provisoria, pendiente de confirmar.
 - El monto inicial (dinero de la comisión o donado) NO forma parte de las unidades: se informa aparte en el reporte final. Todavía no se implementa.
+- Anulación de compra: solo el rol Tesorero puede anular una compra, con un motivo obligatorio (máximo 500 caracteres), y nunca una compra ya retirada. La compra no se borra: queda anulada (anulada_en, anulada_por, motivo_anulacion) y guarda los números de sus unidades. Sus unidades vuelven a 'disponible' y pierden el vínculo con la compra. El QR de una compra anulada ya no sirve para el retiro. El comprador no puede reemplazar el comprobante: debe volver a comprar. El comprador ve el motivo en la página pública de su compra; el envío por correo es una mejora futura.
+- El sistema no verifica automáticamente la autenticidad de las transferencias; esa verificación es manual y externa. La anulación es el mecanismo para invalidar una compra cuyo comprobante resulta falso.
+- Unidad extraordinaria (RN-07): la registra el tesorero de forma retroactiva, sin QR, en estado 'extraordinaria'. Su número es el mayor número existente de la adhesión + 1 (queda por encima de la cantidad original). No suma al total recaudado (decisión provisoria, pendiente).
+- Total recaudado de una adhesión = unidades en estado 'vendida' o 'retirada' de compras no anuladas × precio unitario.
+- Antes de confirmar una compra, el comprador ve una vista previa del comprobante y debe confirmar que es el correcto.
+- Pendiente de definir, no implementar sin consultarme: verificación automática del comprobante (marca "verificada"), envío de correos al comprador.
+
 - Pendiente de definir, no implementar sin consultarme: categorías de adhesión, estado de cierre de la adhesión, reporte final, verificación del comprobante, creación de tesoreros y encargados.
