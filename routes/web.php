@@ -3,8 +3,10 @@
 use App\Http\Controllers\AdhesionController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PanelController;
+use App\Http\Controllers\PlataformaController;
 use App\Http\Controllers\PublicoController;
 use App\Http\Controllers\RetiroController;
+use App\Http\Controllers\SolicitudOrganizacionController;
 use App\Http\Controllers\TesoreriaController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,6 +21,13 @@ Route::controller(PublicoController::class)->name('publico.')->group(function ()
     Route::get('/compra/{codigoQr}', 'compra')->name('compra');
 });
 
+// Solicitud de organización por una persona sin cuenta.
+Route::controller(SolicitudOrganizacionController::class)->prefix('solicitar-organizacion')->name('solicitudes.')->group(function () {
+    Route::get('/', 'formulario')->name('formulario');
+    Route::post('/', 'enviar')->middleware('throttle:5,1')->name('enviar');
+    Route::get('/enviada', 'enviada')->name('enviada');
+});
+
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'mostrarLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'iniciarSesion']);
@@ -26,6 +35,8 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'cerrarSesion'])->name('logout');
+    Route::get('/cambiar-password', [AuthController::class, 'mostrarCambioPassword'])->name('password.cambiar');
+    Route::post('/cambiar-password', [AuthController::class, 'cambiarPassword'])->name('password.actualizar');
     Route::get('/panel', [PanelController::class, 'inicio'])->name('panel');
 
     // Va antes que show para que /adhesiones/create no se tome como {adhesion}.
@@ -60,11 +71,21 @@ Route::middleware('auth')->group(function () {
             Route::get('/compras/{compra}/comprobante', 'comprobante')->name('comprobante');
             Route::post('/compras/{compra}/anular', 'anular')->name('anular');
         });
+
+    Route::controller(PlataformaController::class)
+        ->middleware('rol:administrador_plataforma')
+        ->prefix('plataforma')
+        ->name('plataforma.')
+        ->group(function () {
+            Route::get('/solicitudes', 'solicitudes')->name('solicitudes');
+            Route::get('/solicitudes/{solicitud}', 'solicitud')->name('solicitud');
+            Route::post('/solicitudes/{solicitud}/aprobar', 'aprobar')->name('aprobar');
+            Route::post('/solicitudes/{solicitud}/rechazar', 'rechazar')->name('rechazar');
+            Route::post('/solicitudes/{solicitud}/reenviar-credenciales', 'reenviarCredenciales')->name('reenviar');
+        });
 });
 
-// Andamiaje de la Fase 1: rutas de prueba por grupo de roles.
-// Reemplazar por las rutas reales en las fases siguientes.
-Route::view('/plataforma', 'andamiaje', ['titulo' => 'Plataforma'])
-    ->middleware('rol:administrador_plataforma');
+// Andamiaje de la Fase 1: ruta de prueba por grupo de roles.
+// Reemplazar por la ruta real en las fases siguientes.
 Route::view('/organizacion', 'andamiaje', ['titulo' => 'Organización'])
     ->middleware('rol:administrador_organizacion,tesorero');
