@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\DesactivarUsuarioInactivo;
 use App\Http\Requests\CambiarPasswordRequest;
 use App\Http\Requests\IniciarSesionRequest;
 use Illuminate\Http\RedirectResponse;
@@ -42,9 +43,17 @@ class AuthController extends Controller
             ]);
         }
 
-        // RN-01: ninguna organización opera sin aprobación del Administrador de Plataforma.
         $usuario = Auth::user();
 
+        if (! $usuario->activo) {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'email' => DesactivarUsuarioInactivo::MENSAJE,
+            ]);
+        }
+
+        // RN-01: ninguna organización opera sin aprobación del Administrador de Plataforma.
         if ($usuario->organizacion_id !== null && $usuario->organizacion?->estado !== 'aprobada') {
             Auth::logout();
 
