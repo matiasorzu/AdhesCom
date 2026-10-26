@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\EstadoUnidad;
 use App\Models\Concerns\PerteneceAOrganizacion;
 use App\Models\Concerns\RegistraAuditoria;
 use Database\Factories\AdhesionFactory;
@@ -41,5 +42,13 @@ class Adhesion extends Model
     public function unidades(): HasMany
     {
         return $this->hasMany(Unidad::class);
+    }
+
+    /**
+     * Solo se edita o elimina si todas sus unidades están disponibles (RN-09, RF-03).
+     */
+    public function puedeModificarse(): bool
+    {
+        return ! $this->unidades()->where('estado', '!=', EstadoUnidad::Disponible->value)->exists();
     }
 }
