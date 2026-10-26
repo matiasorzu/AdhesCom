@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PanelController;
 use App\Http\Controllers\PublicoController;
 use App\Http\Controllers\RetiroController;
+use App\Http\Controllers\TesoreriaController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'bienvenida');
@@ -46,6 +47,18 @@ Route::middleware('auth')->group(function () {
             Route::get('/', 'formulario')->name('formulario');
             Route::post('/consultar', 'consultar')->name('consultar');
             Route::post('/confirmar', 'confirmar')->name('confirmar');
+        });
+
+    Route::controller(TesoreriaController::class)
+        ->middleware('rol:tesorero')
+        ->prefix('tesoreria')
+        ->name('tesoreria.')
+        ->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/adhesiones/{adhesion}', 'adhesion')->name('adhesion');
+            Route::post('/adhesiones/{adhesion}/extraordinarias', 'registrarExtraordinaria')->name('extraordinaria');
+            Route::get('/compras/{compra}/comprobante', 'comprobante')->name('comprobante');
+            Route::post('/compras/{compra}/anular', 'anular')->name('anular');
         });
 });
 

@@ -33,7 +33,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Sin ruta /storage/{path}: los comprobantes solo se abren desde tesorería.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],
