@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\EstadoUnidad;
 use App\Enums\Rol;
+use App\Exceptions\AdhesionBloqueadaException;
 use App\Models\Adhesion;
 use App\Models\Organizacion;
 use App\Models\Unidad;
@@ -56,6 +57,90 @@ class AdhesionServiceTest extends TestCase
 
         $this->assertSame(0, Adhesion::withTrashed()->count());
         $this->assertSame(0, Unidad::withTrashed()->count());
+    }
+
+    public function test_puede_modificarse_solo_si_todas_las_unidades_estan_disponibles(): void
+    {
+        $this->actingAs($this->tesorero());
+        $adhesion = app(AdhesionService::class)->crear($this->datos());
+
+        $this->assertTrue($adhesion->puedeModificarse());
+
+        $adhesion->unidades()->where('numero', 3)->update(['estado' => EstadoUnidad::Vendida->value]);
+
+        $this->assertFalse($adhesion->puedeModificarse());
+    }
+
+    public function test_actualizar_sin_cambiar_la_cantidad_conserva_las_unidades(): void
+    {
+        $this->actingAs($this->tesorero());
+        $servicio = app(AdhesionService::class);
+        $adhesion = $servicio->crear($this->datos());
+        $ids = $adhesion->unidades()->pluck('id')->all();
+
+        $servicio->actualizar($adhesion, ['motivo' => 'Fiesta patronal']);
+
+        $this->assertSame('Fiesta patronal', $adhesion->fresh()->motivo);
+        $this->assertSame($ids, $adhesion->unidades()->pluck('id')->all());
+    }
+
+    public function test_actualizar_la_cantidad_regenera_las_unidades(): void
+    {
+        $this->actingAs($this->tesorero());
+        $servicio = app(AdhesionService::class);
+        $adhesion = $servicio->crear($this->datos(['cantidad_unidades' => 5]));
+
+        $servicio->actualizar($adhesion, ['cantidad_unidades' => 8]);
+
+        $this->assertSame(range(1, 8), $adhesion->unidades()->orderBy('numero')->pluck('numero')->all());
+        $this->assertSame(8, Unidad::withTrashed()->count());
+    }
+
+    public function test_actualizar_una_adhesion_bloqueada_lanza_excepcion_y_no_cambia_nada(): void
+    {
+        $this->actingAs($this->tesorero());
+        $servicio = app(AdhesionService::class);
+        $adhesion = $servicio->crear($this->datos());
+        $adhesion->unidades()->where('numero', 1)->update(['estado' => EstadoUnidad::Reservada->value]);
+
+        try {
+            $servicio->actualizar($adhesion, ['motivo' => 'Otro', 'cantidad_unidades' => 2]);
+            $this->fail('Se esperaba AdhesionBloqueadaException');
+        } catch (AdhesionBloqueadaException) {
+        }
+
+        $this->assertSame('Viaje de estudios', $adhesion->fresh()->motivo);
+        $this->assertSame(5, $adhesion->unidades()->count());
+    }
+
+    public function test_eliminar_aplica_soft_delete_a_la_adhesion_y_sus_unidades(): void
+    {
+        $this->actingAs($this->tesorero());
+        $servicio = app(AdhesionService::class);
+        $adhesion = $servicio->crear($this->datos());
+
+        $servicio->eliminar($adhesion);
+
+        $this->assertSoftDeleted($adhesion);
+        $this->assertSame(0, Unidad::count());
+        $this->assertSame(5, Unidad::onlyTrashed()->count());
+    }
+
+    public function test_eliminar_una_adhesion_bloqueada_lanza_excepcion_y_no_borra_nada(): void
+    {
+        $this->actingAs($this->tesorero());
+        $servicio = app(AdhesionService::class);
+        $adhesion = $servicio->crear($this->datos());
+        $adhesion->unidades()->where('numero', 2)->update(['estado' => EstadoUnidad::Retirada->value]);
+
+        $this->expectException(AdhesionBloqueadaException::class);
+
+        try {
+            $servicio->eliminar($adhesion);
+        } finally {
+            $this->assertNotSoftDeleted($adhesion);
+            $this->assertSame(5, Unidad::count());
+        }
     }
 
     private function tesorero(): User
