@@ -70,16 +70,22 @@ class RetiroControllerTest extends TestCase
             ->assertDontSee('ana@example.com')
             ->assertDontSee('comprobantes/');
 
-        $this->assertFalse($compra->fresh()->estaRetirada());
+        $this->assertSinCambios($compra);
     }
 
-    public function test_un_qr_invalido_muestra_el_error_en_rojo(): void
+    public function test_un_qr_invalido_muestra_el_error_en_rojo_sin_modificar_nada(): void
     {
-        $this->actingAs($this->encargado)->post('/retiro/consultar', ['codigo' => 'no-existe'])
-            ->assertOk()
-            ->assertSee('alert-danger', false)
-            ->assertSee('El código QR no es válido.')
-            ->assertDontSee('Confirmar entrega');
+        $compra = $this->compraVendida([1]);
+
+        foreach (['/retiro/consultar', '/retiro/confirmar'] as $ruta) {
+            $this->actingAs($this->encargado)->post($ruta, ['codigo' => 'no-existe'])
+                ->assertOk()
+                ->assertSee('alert-danger', false)
+                ->assertSee('El código QR no es válido.')
+                ->assertDontSee('Confirmar entrega');
+        }
+
+        $this->assertSinCambios($compra);
     }
 
     public function test_un_qr_de_otra_organizacion_se_ve_igual_que_uno_inexistente(): void
@@ -87,10 +93,31 @@ class RetiroControllerTest extends TestCase
         $otra = Organizacion::factory()->create(['estado' => 'aprobada']);
         $ajena = $this->compraVendida([1], $otra);
 
-        $this->actingAs($this->encargado)->post('/retiro/consultar', ['codigo' => $ajena->codigo_qr])
+        foreach (['/retiro/consultar', '/retiro/confirmar'] as $ruta) {
+            $deOtra = $this->actingAs($this->encargado)->post($ruta, ['codigo' => $ajena->codigo_qr]);
+            $inexistente = $this->post($ruta, ['codigo' => 'no-existe']);
+
+            $deOtra->assertSee('alert-danger', false)->assertDontSee('Viaje de estudios');
+            $this->assertStringContainsString('El código QR no es válido.', $this->mensajeDeAlerta($inexistente->getContent()));
+            $this->assertSame($this->mensajeDeAlerta($inexistente->getContent()), $this->mensajeDeAlerta($deOtra->getContent()));
+        }
+
+        $this->assertSinCambios($ajena);
+    }
+
+    public function test_una_compra_con_una_unidad_no_vendida_no_se_confirma(): void
+    {
+        $compra = $this->compraVendida([1, 2]);
+        Unidad::withoutGlobalScopes()->where('compra_id', $compra->id)->where('numero', 2)
+            ->update(['estado' => EstadoUnidad::Disponible->value]);
+
+        $this->actingAs($this->encargado)->post('/retiro/confirmar', ['codigo' => $compra->codigo_qr])
             ->assertSee('alert-danger', false)
-            ->assertSee('El código QR no es válido.')
-            ->assertDontSee('Viaje de estudios');
+            ->assertSee('Las unidades de esta compra no están en condiciones de retirarse.');
+
+        $this->assertNull($compra->fresh()->retirada_en);
+        $this->assertSame(EstadoUnidad::Vendida, Unidad::withoutGlobalScopes()
+            ->where('compra_id', $compra->id)->where('numero', 1)->first()->estado);
     }
 
     public function test_el_codigo_vacio_se_rechaza(): void
@@ -111,11 +138,38 @@ class RetiroControllerTest extends TestCase
             ->assertSee('Entrega registrada')
             ->assertSee('26/10/2026')
             ->assertSee('15:30')
-            ->assertSee('Validar otro código');
+            ->assertSee('Validar otro código')
+            ->assertDontSee('Ana Pérez')
+            ->assertDontSee('0981123456')
+            ->assertDontSee('ana@example.com')
+            ->assertDontSee('comprobantes/');
 
-        $this->assertTrue($compra->fresh()->estaRetirada());
+        $compra->refresh();
+        $this->assertSame('2026-10-26 15:30:00', $compra->retirada_en->format('Y-m-d H:i:s'));
+        $this->assertSame($this->encargado->id, $compra->retirada_por);
         $this->assertTrue(Unidad::withoutGlobalScopes()->where('compra_id', $compra->id)->get()
             ->every(fn (Unidad $u) => $u->estado === EstadoUnidad::Retirada));
+    }
+
+    public function test_confirmar_dos_veces_seguidas_solo_tiene_efecto_la_primera(): void
+    {
+        Carbon::setTestNow('2026-10-26 15:30:00');
+        $compra = $this->compraVendida([1, 2]);
+        $otroEncargado = User::factory()->create(['rol' => Rol::EncargadoRetiro, 'organizacion_id' => $this->organizacion->id]);
+
+        $this->actingAs($this->encargado)->post('/retiro/confirmar', ['codigo' => $compra->codigo_qr])
+            ->assertSee('Entrega registrada');
+
+        Carbon::setTestNow('2026-10-26 15:31:00');
+        $this->actingAs($otroEncargado)->post('/retiro/confirmar', ['codigo' => $compra->codigo_qr])
+            ->assertSee('alert-warning', false)
+            ->assertDontSee('Entrega registrada');
+
+        $compra->refresh();
+        $this->assertSame('2026-10-26 15:30:00', $compra->retirada_en->format('Y-m-d H:i:s'));
+        $this->assertSame($this->encargado->id, $compra->retirada_por);
+        $this->assertTrue(Unidad::withoutGlobalScopes()->where('compra_id', $compra->id)->get()
+            ->every(fn (Unidad $u) => $u->estado === EstadoUnidad::Retirada && $u->updated_by === $this->encargado->id));
     }
 
     public function test_un_qr_ya_utilizado_muestra_la_fecha_original_en_amarillo(): void
@@ -134,6 +188,8 @@ class RetiroControllerTest extends TestCase
                 ->assertSee('26/10/2026 a las 15:30')
                 ->assertDontSee('Confirmar entrega');
         }
+
+        $this->assertSame('2026-10-26 15:30:00', $compra->fresh()->retirada_en->format('Y-m-d H:i:s'));
     }
 
     public function test_tiene_limite_de_30_solicitudes_por_minuto(): void
@@ -179,5 +235,21 @@ class RetiroControllerTest extends TestCase
         }
 
         return $compra;
+    }
+
+    private function assertSinCambios(Compra $compra): void
+    {
+        $compra->refresh();
+        $this->assertNull($compra->retirada_en);
+        $this->assertNull($compra->retirada_por);
+        $this->assertTrue(Unidad::withoutGlobalScopes()->where('compra_id', $compra->id)->get()
+            ->every(fn (Unidad $u) => $u->estado === EstadoUnidad::Vendida));
+    }
+
+    private function mensajeDeAlerta(string $html): string
+    {
+        preg_match('/<div class="alert [^"]*"[^>]*>(.*?)<\/div>/s', $html, $coincidencia);
+
+        return trim(strip_tags($coincidencia[1] ?? ''));
     }
 }
