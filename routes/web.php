@@ -8,6 +8,7 @@ use App\Http\Controllers\PublicoController;
 use App\Http\Controllers\RetiroController;
 use App\Http\Controllers\SolicitudOrganizacionController;
 use App\Http\Controllers\TesoreriaController;
+use App\Http\Controllers\UsuarioOrganizacionController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'bienvenida');
@@ -70,6 +71,20 @@ Route::middleware('auth')->group(function () {
             Route::post('/adhesiones/{adhesion}/extraordinarias', 'registrarExtraordinaria')->name('extraordinaria');
             Route::get('/compras/{compra}/comprobante', 'comprobante')->name('comprobante');
             Route::post('/compras/{compra}/anular', 'anular')->name('anular');
+        });
+
+    // {usuario} se resuelve en el controlador, filtrado por la organización del administrador.
+    Route::controller(UsuarioOrganizacionController::class)
+        ->middleware('rol:administrador_organizacion')
+        ->prefix('usuarios')
+        ->name('usuarios.')
+        ->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/crear', 'crear')->name('crear');
+            Route::post('/', 'guardar')->name('guardar');
+            Route::post('/{usuario}/desactivar', 'desactivar')->whereNumber('usuario')->name('desactivar');
+            Route::post('/{usuario}/reactivar', 'reactivar')->whereNumber('usuario')->name('reactivar');
+            Route::post('/{usuario}/reenviar-credenciales', 'reenviarCredenciales')->whereNumber('usuario')->name('reenviar');
         });
 
     Route::controller(PlataformaController::class)
