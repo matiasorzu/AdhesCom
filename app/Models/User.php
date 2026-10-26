@@ -26,6 +26,16 @@ class User extends Authenticatable
         'password',
         'organizacion_id',
         'rol',
+        'activo',
+    ];
+
+    /**
+     * Igual al valor por defecto de la columna, para que un usuario recién creado ya lo tenga en memoria.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'activo' => true,
     ];
 
     /**
@@ -49,6 +59,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'debe_cambiar_password' => 'boolean',
+            'activo' => 'boolean',
             'rol' => Rol::class,
         ];
     }

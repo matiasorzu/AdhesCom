@@ -39,6 +39,10 @@ Reglas de negocio y decisiones vigentes:
 - El Administrador de Plataforma revisa las solicitudes. Al aprobar: se crea la organización en estado 'aprobada' y un usuario AdministradorOrganizacion con una contraseña provisoria aleatoria, que se envía por correo; la contraseña se guarda siempre hasheada. Al rechazar: se envía un correo automático que NO indica el motivo (RF-02).
 - Los correos se envían después de confirmar la transacción. Si el envío falla, la aprobación se mantiene y el Administrador de Plataforma puede reenviar las credenciales (se genera una nueva contraseña provisoria).
 - En desarrollo, MAIL_MAILER=log. No inventes credenciales SMTP.
+- El AdministradorOrganizacion crea, lista, desactiva, reactiva y reenvía credenciales de usuarios de SU organización. Solo puede crear los roles Tesorero y EncargadoRetiro (nunca AdministradorOrganizacion ni AdministradorPlataforma). No se eliminan usuarios: se desactivan (columna activo). No se editan datos ni roles.
+- El correo de un usuario es único en toda la plataforma (una persona = una cuenta = una organización).
+- Un usuario nuevo recibe una contraseña provisoria aleatoria por correo, guardada hasheada; el envío se hace después de confirmar la transacción y, si falla, el usuario queda creado y se puede reenviar.
+- El modelo User NO usa PerteneceAOrganizacion (provocaría recursión al autenticar). Toda consulta, creación o modificación de usuarios por un AdministradorOrganizacion debe filtrar explícitamente por su organizacion_id; la organizacion_id de un usuario nuevo se toma SIEMPRE del administrador autenticado, nunca del formulario. Un usuario de otra organización responde 404.
 - Pendiente de definir, no implementar sin consultarme: verificación automática del comprobante (marca "verificada"), envío de correos al comprador.
 
-- Pendiente de definir, no implementar sin consultarme: categorías de adhesión, estado de cierre de la adhesión, reporte final, verificación del comprobante, creación de tesoreros y encargados.
+- Pendiente de definir, no implementar sin consultarme: categorías de adhesión, estado de cierre de la adhesión, reporte final, verificación del comprobante.

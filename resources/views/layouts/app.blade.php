@@ -12,7 +12,10 @@
             <a class="navbar-brand" href="{{ url('/') }}">{{ config('app.name') }}</a>
 
             @auth
-                <div class="d-flex align-items-center gap-3">
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                    @if (auth()->user()->rol === \App\Enums\Rol::AdministradorOrganizacion)
+                        <a class="nav-link text-white" href="{{ route('usuarios.index') }}">Usuarios</a>
+                    @endif
                     <span class="navbar-text text-white">
                         {{ auth()->user()->name }}
                         <span class="badge bg-light text-primary">{{ auth()->user()->rol->etiqueta() }}</span>
