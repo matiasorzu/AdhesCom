@@ -8,4 +8,10 @@ return [
         'por_definir',
     ],
 
+    // Minutos que quedan bloqueadas las unidades elegidas mientras se completa la compra (RN-11).
+    'minutos_bloqueo' => 10,
+
+    // Unidades por operación de compra (RN-10).
+    'max_unidades_por_compra' => 5,
+
 ];

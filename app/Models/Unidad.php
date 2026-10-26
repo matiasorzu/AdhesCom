@@ -36,11 +36,17 @@ class Unidad extends Model
         return [
             'numero' => 'integer',
             'estado' => EstadoUnidad::class,
+            'reservada_hasta' => 'datetime',
         ];
     }
 
     public function adhesion(): BelongsTo
     {
         return $this->belongsTo(Adhesion::class);
+    }
+
+    public function compra(): BelongsTo
+    {
+        return $this->belongsTo(Compra::class);
     }
 }

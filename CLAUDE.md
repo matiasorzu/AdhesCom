@@ -7,7 +7,7 @@ Roles del sistema (enum App\Enums\Rol): AdministradorPlataforma, AdministradorOr
 Reglas de diseño:
 - Multiorganización en una sola base de datos: las tablas de negocio llevan organizacion_id y se aíslan con un global scope (trait PerteneceAOrganizacion).
 - Las tablas de negocio que pertenecen a una organización (adhesiones, unidades, compras, aportes, etc.) llevan organizacion_id, created_by, updated_by y softDeletes.
-- Excepciones: la tabla organizaciones es la raíz del aislamiento y no lleva organizacion_id, created_by ni updated_by (solo timestamps y softDeletes). La auditoría de su aprobación o rechazo se agregará con campos propios al implementar el alta de organizaciones. La tabla users tampoco lleva estos campos.
+- Excepciones: la tabla organizaciones es la raíz del aislamiento y no lleva organizacion_id, created_by ni updated_by (solo timestamps y softDeletes). La auditoría de su aprobación o rechazo se agregará con campos propios al implementar el alta de organizaciones. La tabla users tampoco lleva estos campos. La tabla compras no lleva created_by ni updated_by, porque la crea una persona sin cuenta; su organizacion_id se asigna siempre a mano desde la adhesión.
 - Los montos en guaraníes se guardan como enteros, sin decimales.
 - Las rutas públicas no tienen usuario autenticado: deben filtrar explícitamente por adhesión.
 

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 class Adhesion extends Model
 {
@@ -28,6 +29,26 @@ class Adhesion extends Model
         'precio_unitario',
         'cantidad_unidades',
     ];
+
+    protected static function booted(): void
+    {
+        // Identificador de las URLs públicas: no expone ids correlativos.
+        static::creating(function (Adhesion $adhesion) {
+            if (! $adhesion->codigo_publico) {
+                $adhesion->codigo_publico = static::generarCodigoPublico();
+            }
+        });
+    }
+
+    public static function generarCodigoPublico(): string
+    {
+        // Sin scopes: el código es único en toda la plataforma, incluidas las eliminadas.
+        do {
+            $codigo = Str::lower(Str::random(10));
+        } while (static::withoutGlobalScopes()->where('codigo_publico', $codigo)->exists());
+
+        return $codigo;
+    }
 
     protected function casts(): array
     {
