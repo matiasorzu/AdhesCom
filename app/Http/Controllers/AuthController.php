@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CambiarPasswordRequest;
 use App\Http\Requests\IniciarSesionRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -55,6 +57,21 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         return redirect()->intended(route('panel'));
+    }
+
+    public function mostrarCambioPassword(): View
+    {
+        return view('auth.cambiar-password');
+    }
+
+    public function cambiarPassword(CambiarPasswordRequest $request): RedirectResponse
+    {
+        $usuario = $request->user();
+        $usuario->password = Hash::make($request->validated('password'));
+        $usuario->debe_cambiar_password = false;
+        $usuario->save();
+
+        return redirect()->route('panel')->with('exito', 'Contraseña cambiada.');
     }
 
     public function cerrarSesion(Request $request): RedirectResponse

@@ -79,13 +79,15 @@ class SolicitudOrganizacionService
                 'estado' => 'aprobada',
             ]);
 
-            $administrador = User::create([
+            $administrador = new User([
                 'name' => $solicitud->solicitante_nombre,
                 'email' => $solicitud->solicitante_correo,
                 'password' => Hash::make($contrasena),
                 'organizacion_id' => $organizacion->id,
                 'rol' => Rol::AdministradorOrganizacion,
             ]);
+            $administrador->debe_cambiar_password = true;
+            $administrador->save();
 
             $solicitud->organizacion_creada_id = $organizacion->id;
             $this->marcarRevisada($solicitud, EstadoSolicitud::Aprobada, $revisor);
@@ -144,6 +146,7 @@ class SolicitudOrganizacionService
 
         $contrasena = $this->contrasenaProvisoria();
         $administrador->password = Hash::make($contrasena);
+        $administrador->debe_cambiar_password = true;
         $administrador->save();
 
         return $this->enviar($administrador->email, new CredencialesOrganizacionMail(

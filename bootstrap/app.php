@@ -15,6 +15,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'rol' => \App\Http\Middleware\VerificarRol::class,
         ]);
 
+        $middleware->web(append: [
+            \App\Http\Middleware\ExigirCambioPassword::class,
+        ]);
+
         // Un usuario con sesión iniciada que entra a /login va a su panel.
         $middleware->redirectUsersTo('/panel');
     })

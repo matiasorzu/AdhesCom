@@ -35,6 +35,8 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'cerrarSesion'])->name('logout');
+    Route::get('/cambiar-password', [AuthController::class, 'mostrarCambioPassword'])->name('password.cambiar');
+    Route::post('/cambiar-password', [AuthController::class, 'cambiarPassword'])->name('password.actualizar');
     Route::get('/panel', [PanelController::class, 'inicio'])->name('panel');
 
     // Va antes que show para que /adhesiones/create no se tome como {adhesion}.
