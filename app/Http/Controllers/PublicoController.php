@@ -13,6 +13,7 @@ use App\Models\Adhesion;
 use App\Models\Compra;
 use App\Models\Unidad;
 use App\Services\CompraService;
+use App\Services\ConsultaAdhesionService;
 use App\Services\QrService;
 use App\Services\ReservaService;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,12 +28,13 @@ use Illuminate\View\View;
  */
 class PublicoController extends Controller
 {
-    public function adhesion(string $codigo): View
+    public function adhesion(string $codigo, ConsultaAdhesionService $consulta): View
     {
         $adhesion = $this->buscarAdhesion($codigo);
         $unidades = $this->unidades($adhesion)->orderBy('numero')->get(['numero', 'estado', 'reservada_hasta']);
+        $resumen = $consulta->resumen($adhesion);
 
-        return view('publico.adhesion', compact('adhesion', 'unidades'));
+        return view('publico.adhesion', compact('adhesion', 'unidades', 'resumen'));
     }
 
     public function reservar(ReservarUnidadesRequest $request, string $codigo, ReservaService $servicio): RedirectResponse
@@ -112,13 +114,9 @@ class PublicoController extends Controller
         return $this->adhesionesPublicas()->where('codigo_publico', $codigo)->firstOrFail();
     }
 
-    /**
-     * RN-01: si la organización no está aprobada (pendiente, rechazada o suspendida), 404.
-     */
     private function adhesionesPublicas(): Builder
     {
-        return Adhesion::withoutGlobalScope('organizacion')
-            ->whereHas('organizacion', fn (Builder $consulta) => $consulta->where('estado', 'aprobada'));
+        return Adhesion::publicas();
     }
 
     private function unidades(Adhesion $adhesion)

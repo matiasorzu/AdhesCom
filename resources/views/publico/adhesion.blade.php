@@ -26,6 +26,13 @@
         </div>
     </div>
 
+    <div class="card shadow-sm mb-3">
+        <div class="card-body">
+            @include('publico._progreso')
+            <a href="{{ route('publico.avance', $adhesion->codigo_publico) }}" class="d-inline-block mt-2">Ver avance de la recaudación</a>
+        </div>
+    </div>
+
     @unless ($vigente)
         <div class="alert alert-info">
             Esta adhesión no está abierta en este momento. Se puede participar del

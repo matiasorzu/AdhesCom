@@ -27,5 +27,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Rutas públicas que escriben: siempre por IP, aunque haya sesión iniciada.
         RateLimiter::for('publico', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+
+        // Consultas públicas de solo lectura.
+        RateLimiter::for('consulta', fn (Request $request) => Limit::perMinute(60)->by($request->ip()));
     }
 }

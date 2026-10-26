@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdhesionController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ConsultaPublicaController;
 use App\Http\Controllers\PanelController;
 use App\Http\Controllers\PlataformaController;
 use App\Http\Controllers\PublicoController;
@@ -21,6 +22,8 @@ Route::controller(PublicoController::class)->name('publico.')->group(function ()
     Route::post('/a/{codigo}/comprar', 'confirmar')->middleware('throttle:publico')->name('confirmar');
     Route::get('/compra/{codigoQr}', 'compra')->name('compra');
 });
+
+Route::get('/a/{codigo}/avance', [ConsultaPublicaController::class, 'avance'])->middleware('throttle:consulta')->name('publico.avance');
 
 // Solicitud de organización por una persona sin cuenta.
 Route::controller(SolicitudOrganizacionController::class)->prefix('solicitar-organizacion')->name('solicitudes.')->group(function () {

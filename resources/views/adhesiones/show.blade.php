@@ -37,6 +37,36 @@
         </div>
     </div>
 
+    <div class="card shadow-sm mb-3">
+        <div class="card-body">
+            <h2 class="h5">Enlaces públicos</h2>
+            @foreach (['Compra' => route('publico.adhesion', $adhesion->codigo_publico), 'Avance de la recaudación' => route('publico.avance', $adhesion->codigo_publico)] as $etiqueta => $enlace)
+                <label for="enlace-{{ $loop->index }}" class="form-label small mb-1">{{ $etiqueta }}</label>
+                <div class="input-group mb-2">
+                    <input type="text" class="form-control" id="enlace-{{ $loop->index }}" value="{{ $enlace }}" readonly>
+                    <button type="button" class="btn btn-outline-primary" data-copiar="enlace-{{ $loop->index }}">Copiar</button>
+                </div>
+            @endforeach
+        </div>
+    </div>
+
+    <script>
+        document.querySelectorAll('[data-copiar]').forEach((boton) => {
+            boton.addEventListener('click', async () => {
+                const campo = document.getElementById(boton.dataset.copiar);
+                try {
+                    await navigator.clipboard.writeText(campo.value);
+                } catch {
+                    // Sin HTTPS (por ejemplo, por IP en la red local) no hay API del portapapeles.
+                    campo.select();
+                    document.execCommand('copy');
+                }
+                boton.textContent = 'Copiado';
+                setTimeout(() => { boton.textContent = 'Copiar'; }, 2000);
+            });
+        });
+    </script>
+
     <h2 class="h5">Unidades por estado</h2>
     <table class="table table-sm bg-white w-auto">
         <tbody>
