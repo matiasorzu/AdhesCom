@@ -8,6 +8,7 @@ use App\Models\Concerns\RegistraAuditoria;
 use Database\Factories\AdhesionFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
@@ -60,9 +61,22 @@ class Adhesion extends Model
         ];
     }
 
+    public function organizacion(): BelongsTo
+    {
+        return $this->belongsTo(Organizacion::class);
+    }
+
     public function unidades(): HasMany
     {
         return $this->hasMany(Unidad::class);
+    }
+
+    /**
+     * Solo se reserva y compra entre fecha_inicio y fecha_fin.
+     */
+    public function estaVigente(): bool
+    {
+        return now()->between($this->fecha_inicio, $this->fecha_fin);
     }
 
     /**

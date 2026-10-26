@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\EstadoUnidad;
+use App\Exceptions\AdhesionFueraDePeriodoException;
 use App\Exceptions\ReservaVencidaException;
 use App\Models\Adhesion;
 use App\Models\Compra;
@@ -27,10 +28,15 @@ class CompraService
      *
      * @param  array{nombre: string, telefono: string, correo: string}  $datos
      *
+     * @throws AdhesionFueraDePeriodoException
      * @throws ReservaVencidaException
      */
     public function confirmar(Adhesion $adhesion, string $reservaToken, array $datos, UploadedFile $comprobante): Compra
     {
+        if (! $adhesion->estaVigente()) {
+            throw new AdhesionFueraDePeriodoException($adhesion);
+        }
+
         $ruta = null;
 
         try {

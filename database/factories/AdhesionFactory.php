@@ -30,4 +30,15 @@ class AdhesionFactory extends Factory
             'cantidad_unidades' => fake()->numberBetween(1, 300),
         ];
     }
+
+    /**
+     * Abierta ahora: se puede reservar y comprar.
+     */
+    public function vigente(): static
+    {
+        return $this->state(fn () => [
+            'fecha_inicio' => now()->subDay(),
+            'fecha_fin' => now()->addMonth(),
+        ]);
+    }
 }

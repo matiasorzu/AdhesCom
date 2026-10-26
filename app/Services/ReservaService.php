@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\EstadoUnidad;
+use App\Exceptions\AdhesionFueraDePeriodoException;
 use App\Exceptions\CantidadUnidadesInvalidaException;
 use App\Exceptions\UnidadNoDisponibleException;
 use App\Models\Adhesion;
@@ -23,11 +24,16 @@ class ReservaService
      * @param  array<int>  $numeros
      * @return string reserva_token común a todas las unidades reservadas
      *
+     * @throws AdhesionFueraDePeriodoException
      * @throws CantidadUnidadesInvalidaException
      * @throws UnidadNoDisponibleException
      */
     public function reservar(Adhesion $adhesion, array $numeros): string
     {
+        if (! $adhesion->estaVigente()) {
+            throw new AdhesionFueraDePeriodoException($adhesion);
+        }
+
         $numeros = array_values(array_unique(array_map('intval', $numeros)));
         $maximo = config('adhesiones.max_unidades_por_compra');
 
@@ -43,8 +49,7 @@ class ReservaService
                 ->lockForUpdate()
                 ->get();
 
-            $reservables = $unidades->filter(fn (Unidad $unidad) => $unidad->estado === EstadoUnidad::Disponible
-                || ($unidad->estado === EstadoUnidad::Reservada && $unidad->reservada_hasta?->isPast()));
+            $reservables = $unidades->filter(fn (Unidad $unidad) => $unidad->estaLibre());
 
             // También cubre números que no existen en la adhesión.
             $noDisponibles = array_values(array_diff($numeros, $reservables->pluck('numero')->all()));

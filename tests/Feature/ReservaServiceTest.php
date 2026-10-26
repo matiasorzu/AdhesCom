@@ -125,7 +125,7 @@ class ReservaServiceTest extends TestCase
 
     private function adhesionConUnidades(int $cantidad): Adhesion
     {
-        $adhesion = Adhesion::factory()->create(['cantidad_unidades' => $cantidad]);
+        $adhesion = Adhesion::factory()->vigente()->create(['cantidad_unidades' => $cantidad]);
         foreach (range(1, $cantidad) as $numero) {
             Unidad::factory()->create(['adhesion_id' => $adhesion->id, 'numero' => $numero]);
         }
