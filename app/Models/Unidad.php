@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\EstadoUnidad;
+use App\Models\Concerns\PerteneceAOrganizacion;
+use App\Models\Concerns\RegistraAuditoria;
+use Database\Factories\UnidadFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class Unidad extends Model
+{
+    /** @use HasFactory<UnidadFactory> */
+    use HasFactory, PerteneceAOrganizacion, RegistraAuditoria, SoftDeletes;
+
+    // Laravel pluralizaría en inglés como "unidads".
+    protected $table = 'unidades';
+
+    protected $fillable = [
+        'organizacion_id',
+        'adhesion_id',
+        'numero',
+        'estado',
+    ];
+
+    // Igual al default de la columna, para que el modelo recién creado ya lo tenga.
+    protected $attributes = [
+        'estado' => 'disponible',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'numero' => 'integer',
+            'estado' => EstadoUnidad::class,
+        ];
+    }
+
+    public function adhesion(): BelongsTo
+    {
+        return $this->belongsTo(Adhesion::class);
+    }
+}

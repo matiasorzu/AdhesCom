@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdhesionController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PanelController;
 use Illuminate\Support\Facades\Route;
@@ -14,6 +15,17 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'cerrarSesion'])->name('logout');
     Route::get('/panel', [PanelController::class, 'inicio'])->name('panel');
+
+    // Va antes que show para que /adhesiones/create no se tome como {adhesion}.
+    Route::resource('adhesiones', AdhesionController::class)
+        ->except(['index', 'show'])
+        ->parameters(['adhesiones' => 'adhesion'])
+        ->middleware('rol:administrador_organizacion');
+
+    Route::resource('adhesiones', AdhesionController::class)
+        ->only(['index', 'show'])
+        ->parameters(['adhesiones' => 'adhesion'])
+        ->middleware('rol:administrador_organizacion,tesorero');
 });
 
 // Andamiaje de la Fase 1: rutas de prueba por grupo de roles.
