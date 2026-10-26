@@ -4,6 +4,7 @@ use App\Http\Controllers\AdhesionController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PanelController;
 use App\Http\Controllers\PublicoController;
+use App\Http\Controllers\RetiroController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'bienvenida');
@@ -36,6 +37,16 @@ Route::middleware('auth')->group(function () {
         ->only(['index', 'show'])
         ->parameters(['adhesiones' => 'adhesion'])
         ->middleware('rol:administrador_organizacion,tesorero');
+
+    Route::controller(RetiroController::class)
+        ->middleware(['rol:encargado_retiro', 'throttle:30,1'])
+        ->prefix('retiro')
+        ->name('retiro.')
+        ->group(function () {
+            Route::get('/', 'formulario')->name('formulario');
+            Route::post('/consultar', 'consultar')->name('consultar');
+            Route::post('/confirmar', 'confirmar')->name('confirmar');
+        });
 });
 
 // Andamiaje de la Fase 1: rutas de prueba por grupo de roles.
@@ -44,5 +55,3 @@ Route::view('/plataforma', 'andamiaje', ['titulo' => 'Plataforma'])
     ->middleware('rol:administrador_plataforma');
 Route::view('/organizacion', 'andamiaje', ['titulo' => 'Organización'])
     ->middleware('rol:administrador_organizacion,tesorero');
-Route::view('/retiro', 'andamiaje', ['titulo' => 'Retiro'])
-    ->middleware('rol:encargado_retiro');
