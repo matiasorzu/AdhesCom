@@ -33,12 +33,23 @@ class Compra extends Model
     {
         return [
             'confirmada_en' => 'datetime',
+            'retirada_en' => 'datetime',
         ];
+    }
+
+    public function estaRetirada(): bool
+    {
+        return $this->retirada_en !== null;
     }
 
     public function adhesion(): BelongsTo
     {
         return $this->belongsTo(Adhesion::class);
+    }
+
+    public function retiradaPor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'retirada_por');
     }
 
     public function unidades(): HasMany
