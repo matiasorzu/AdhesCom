@@ -28,12 +28,14 @@ class AdhesionControllerTest extends TestCase
 
     public function test_el_administrador_crea_una_adhesion_con_sus_unidades(): void
     {
-        $respuesta = $this->actingAs($this->usuario(Rol::AdministradorOrganizacion))
+        $administrador = $this->usuario(Rol::AdministradorOrganizacion);
+        $respuesta = $this->actingAs($administrador)
             ->post('/adhesiones', $this->datos(['cantidad_unidades' => 10]));
 
         $adhesion = Adhesion::sole();
         $respuesta->assertRedirect(route('adhesiones.show', $adhesion))->assertSessionHas('exito');
         $this->assertSame($this->organizacion->id, $adhesion->organizacion_id);
+        $this->assertSame($administrador->id, $adhesion->created_by);
         $this->assertSame(10, $adhesion->unidades()->count());
     }
 
@@ -46,6 +48,7 @@ class AdhesionControllerTest extends TestCase
             'fecha fin anterior a inicio' => [['fecha_inicio' => '2026-11-02 10:00', 'fecha_fin' => '2026-11-01 10:00'], 'fecha_fin'],
             'sin fecha de inicio' => [['fecha_inicio' => ''], 'fecha_inicio'],
             'precio cero' => [['precio_unitario' => 0], 'precio_unitario'],
+            'precio negativo' => [['precio_unitario' => -5000], 'precio_unitario'],
             'precio con decimales' => [['precio_unitario' => 1500.5], 'precio_unitario'],
             'cero unidades' => [['cantidad_unidades' => 0], 'cantidad_unidades'],
             'más de 300 unidades' => [['cantidad_unidades' => 301], 'cantidad_unidades'],
@@ -62,13 +65,19 @@ class AdhesionControllerTest extends TestCase
         $this->assertSame(0, Adhesion::count());
     }
 
-    public function test_acepta_300_unidades(): void
+    #[DataProvider('cantidadesLimite')]
+    public function test_acepta_las_cantidades_limite(int $cantidad): void
     {
         $this->actingAs($this->usuario(Rol::AdministradorOrganizacion))
-            ->post('/adhesiones', $this->datos(['cantidad_unidades' => 300]))
+            ->post('/adhesiones', $this->datos(['cantidad_unidades' => $cantidad]))
             ->assertSessionHasNoErrors();
 
-        $this->assertSame(300, Unidad::count());
+        $this->assertSame($cantidad, Unidad::count());
+    }
+
+    public static function cantidadesLimite(): array
+    {
+        return ['una unidad' => [1], 'trescientas unidades' => [300]];
     }
 
     public function test_el_tesorero_ve_el_listado_y_el_detalle_pero_no_modifica(): void
@@ -107,9 +116,21 @@ class AdhesionControllerTest extends TestCase
     }
 
     #[DataProvider('rolesSinAcceso')]
-    public function test_otros_roles_no_acceden(Rol $rol): void
+    public function test_otros_roles_reciben_403_en_todas_las_rutas(Rol $rol): void
     {
-        $this->actingAs($this->usuario($rol))->get('/adhesiones')->assertForbidden();
+        $usuario = $this->usuario($rol);
+        $adhesion = $this->crearAdhesion();
+
+        $this->actingAs($usuario)->get('/adhesiones')->assertForbidden();
+        $this->actingAs($usuario)->get("/adhesiones/{$adhesion->id}")->assertForbidden();
+        $this->actingAs($usuario)->get('/adhesiones/create')->assertForbidden();
+        $this->actingAs($usuario)->post('/adhesiones', $this->datos())->assertForbidden();
+        $this->actingAs($usuario)->get("/adhesiones/{$adhesion->id}/edit")->assertForbidden();
+        $this->actingAs($usuario)->put("/adhesiones/{$adhesion->id}", $this->datos())->assertForbidden();
+        $this->actingAs($usuario)->delete("/adhesiones/{$adhesion->id}")->assertForbidden();
+
+        $this->assertSame(1, Adhesion::count());
+        $this->assertNotSoftDeleted($adhesion);
     }
 
     public function test_un_invitado_es_redirigido_al_login(): void
@@ -184,7 +205,10 @@ class AdhesionControllerTest extends TestCase
 
         $this->actingAs($ajeno)->get('/adhesiones')->assertOk()->assertDontSee('Viaje de estudios');
         $this->actingAs($ajeno)->get("/adhesiones/{$adhesion->id}")->assertNotFound();
+        $this->actingAs($ajeno)->get("/adhesiones/{$adhesion->id}/edit")->assertNotFound();
+        $this->actingAs($ajeno)->put("/adhesiones/{$adhesion->id}", $this->datos(['motivo' => 'Ajeno']))->assertNotFound();
         $this->actingAs($ajeno)->delete("/adhesiones/{$adhesion->id}")->assertNotFound();
+        $this->assertSame('Viaje de estudios', $adhesion->fresh()->motivo);
         $this->assertNotSoftDeleted($adhesion);
     }
 
