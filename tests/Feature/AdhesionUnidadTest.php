@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\EstadoUnidad;
 use App\Models\Adhesion;
+use App\Models\Compra;
 use App\Models\Unidad;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -51,6 +52,36 @@ class AdhesionUnidadTest extends TestCase
 
         $this->expectException(QueryException::class);
         Unidad::factory()->create(['adhesion_id' => $adhesion->id, 'numero' => 1]);
+    }
+
+    public function test_al_crear_la_adhesion_se_genera_un_codigo_publico_unico_en_minusculas(): void
+    {
+        $primera = Adhesion::factory()->create();
+        $segunda = Adhesion::factory()->create();
+
+        $this->assertMatchesRegularExpression('/^[a-z0-9]{10}$/', $primera->codigo_publico);
+        $this->assertNotSame($primera->codigo_publico, $segunda->codigo_publico);
+    }
+
+    public function test_la_compra_agrupa_unidades_de_su_adhesion(): void
+    {
+        $adhesion = Adhesion::factory()->create();
+        $compra = Compra::create([
+            'organizacion_id' => $adhesion->organizacion_id,
+            'adhesion_id' => $adhesion->id,
+            'nombre' => 'Ana',
+            'telefono' => '0981000000',
+            'correo' => 'ana@example.com',
+            'comprobante' => 'comprobantes/uno.jpg',
+            'codigo_qr' => str_repeat('a', 40),
+            'confirmada_en' => now(),
+        ]);
+        $unidad = Unidad::factory()->create(['adhesion_id' => $adhesion->id, 'numero' => 1]);
+        $unidad->compra()->associate($compra)->save();
+
+        $this->assertTrue($compra->adhesion->is($adhesion));
+        $this->assertTrue($compra->unidades->first()->is($unidad));
+        $this->assertTrue($unidad->fresh()->compra->is($compra));
     }
 
     public function test_el_mismo_numero_puede_existir_en_otra_adhesion(): void

@@ -3,9 +3,19 @@
 use App\Http\Controllers\AdhesionController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PanelController;
+use App\Http\Controllers\PublicoController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'bienvenida');
+
+// Adherente sin cuenta: sin auth. Las rutas que escriben llevan throttle por IP.
+Route::controller(PublicoController::class)->name('publico.')->group(function () {
+    Route::get('/a/{codigo}', 'adhesion')->name('adhesion');
+    Route::post('/a/{codigo}/reservar', 'reservar')->middleware('throttle:publico')->name('reservar');
+    Route::get('/a/{codigo}/comprar', 'comprar')->name('comprar');
+    Route::post('/a/{codigo}/comprar', 'confirmar')->middleware('throttle:publico')->name('confirmar');
+    Route::get('/compra/{codigoQr}', 'compra')->name('compra');
+});
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'mostrarLogin'])->name('login');

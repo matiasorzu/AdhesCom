@@ -8,8 +8,10 @@ use App\Models\Concerns\RegistraAuditoria;
 use Database\Factories\AdhesionFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 class Adhesion extends Model
 {
@@ -29,6 +31,26 @@ class Adhesion extends Model
         'cantidad_unidades',
     ];
 
+    protected static function booted(): void
+    {
+        // Identificador de las URLs públicas: no expone ids correlativos.
+        static::creating(function (Adhesion $adhesion) {
+            if (! $adhesion->codigo_publico) {
+                $adhesion->codigo_publico = static::generarCodigoPublico();
+            }
+        });
+    }
+
+    public static function generarCodigoPublico(): string
+    {
+        // Sin scopes: el código es único en toda la plataforma, incluidas las eliminadas.
+        do {
+            $codigo = Str::lower(Str::random(10));
+        } while (static::withoutGlobalScopes()->where('codigo_publico', $codigo)->exists());
+
+        return $codigo;
+    }
+
     protected function casts(): array
     {
         return [
@@ -39,9 +61,22 @@ class Adhesion extends Model
         ];
     }
 
+    public function organizacion(): BelongsTo
+    {
+        return $this->belongsTo(Organizacion::class);
+    }
+
     public function unidades(): HasMany
     {
         return $this->hasMany(Unidad::class);
+    }
+
+    /**
+     * Solo se reserva y compra entre fecha_inicio y fecha_fin.
+     */
+    public function estaVigente(): bool
+    {
+        return now()->between($this->fecha_inicio, $this->fecha_fin);
     }
 
     /**

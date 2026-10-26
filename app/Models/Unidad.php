@@ -36,11 +36,26 @@ class Unidad extends Model
         return [
             'numero' => 'integer',
             'estado' => EstadoUnidad::class,
+            'reservada_hasta' => 'datetime',
         ];
     }
 
     public function adhesion(): BelongsTo
     {
         return $this->belongsTo(Adhesion::class);
+    }
+
+    /**
+     * Disponible, o reservada con el bloqueo ya vencido (RN-11).
+     */
+    public function estaLibre(): bool
+    {
+        return $this->estado === EstadoUnidad::Disponible
+            || ($this->estado === EstadoUnidad::Reservada && $this->reservada_hasta?->isPast());
+    }
+
+    public function compra(): BelongsTo
+    {
+        return $this->belongsTo(Compra::class);
     }
 }

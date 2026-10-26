@@ -7,9 +7,10 @@ Roles del sistema (enum App\Enums\Rol): AdministradorPlataforma, AdministradorOr
 Reglas de diseño:
 - Multiorganización en una sola base de datos: las tablas de negocio llevan organizacion_id y se aíslan con un global scope (trait PerteneceAOrganizacion).
 - Las tablas de negocio que pertenecen a una organización (adhesiones, unidades, compras, aportes, etc.) llevan organizacion_id, created_by, updated_by y softDeletes.
-- Excepciones: la tabla organizaciones es la raíz del aislamiento y no lleva organizacion_id, created_by ni updated_by (solo timestamps y softDeletes). La auditoría de su aprobación o rechazo se agregará con campos propios al implementar el alta de organizaciones. La tabla users tampoco lleva estos campos.
+- Excepciones: la tabla organizaciones es la raíz del aislamiento y no lleva organizacion_id, created_by ni updated_by (solo timestamps y softDeletes). La auditoría de su aprobación o rechazo se agregará con campos propios al implementar el alta de organizaciones. La tabla users tampoco lleva estos campos. La tabla compras no lleva created_by ni updated_by, porque la crea una persona sin cuenta; su organizacion_id se asigna siempre a mano desde la adhesión.
 - Los montos en guaraníes se guardan como enteros, sin decimales.
-- Las rutas públicas no tienen usuario autenticado: deben filtrar explícitamente por adhesión.
+- Las rutas públicas no tienen usuario autenticado: deben filtrar explícitamente por adhesión. Los servicios del flujo público (reserva, compra, liberación de reservas) no dependen de quién tenga sesión iniciada: usan withoutGlobalScopes() sobre Unidad y Compra y filtran siempre por la adhesión indicada.
+- Las reglas de negocio se validan en los servicios y en los modelos, no solo en controladores ni vistas. Los controladores traducen las excepciones de dominio a respuestas HTTP, sin repetir la validación.
 
 Metodología: Extreme Programming. Trabajamos en iteraciones pequeñas, con pruebas automatizadas y commits frecuentes en Git, en español.
 
@@ -25,5 +26,6 @@ Reglas de negocio y decisiones vigentes:
 - Un adherente compra de 1 a 5 unidades por operación (RN-10). Las unidades elegidas quedan bloqueadas 10 minutos; si la compra no se confirma, vuelven a 'disponible' (RN-11).
 - Un QR corresponde a una compra y agrupa sus unidades; es único en toda la plataforma y solo puede usarse una vez para el retiro, completo y sin retiro parcial (RN-03, RN-04).
 - Ninguna organización opera sin ser aprobada por el Administrador de Plataforma (RN-01). Los usuarios solo operan dentro de su organización (RN-05).
+- Solo se puede reservar y comprar en una adhesión abierta: su organización está aprobada (RN-01) y la fecha actual está entre fecha_inicio y fecha_fin. Esta condición vive en Adhesion::estaAbiertaParaCompra() y la comprueban tanto la reserva como la confirmación de la compra. El rango de fechas es una decisión provisoria, pendiente de confirmar.
 - El monto inicial (dinero de la comisión o donado) NO forma parte de las unidades: se informa aparte en el reporte final. Todavía no se implementa.
 - Pendiente de definir, no implementar sin consultarme: categorías de adhesión, estado de cierre de la adhesión, reporte final, verificación del comprobante, creación de tesoreros y encargados.
