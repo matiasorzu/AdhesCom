@@ -6,6 +6,7 @@ use App\Http\Controllers\ConsultaPublicaController;
 use App\Http\Controllers\PanelController;
 use App\Http\Controllers\PlataformaController;
 use App\Http\Controllers\PublicoController;
+use App\Http\Controllers\ReporteAdherentesController;
 use App\Http\Controllers\RetiroController;
 use App\Http\Controllers\SolicitudOrganizacionController;
 use App\Http\Controllers\TesoreriaController;
@@ -80,6 +81,10 @@ Route::middleware('auth')->group(function () {
             Route::get('/compras/{compra}/comprobante', 'comprobante')->name('comprobante');
             Route::post('/compras/{compra}/anular', 'anular')->name('anular');
         });
+
+    Route::get('/reportes/adherentes', [ReporteAdherentesController::class, 'index'])
+        ->middleware('rol:administrador_organizacion')
+        ->name('reportes.adherentes');
 
     // {usuario} se resuelve en el controlador, filtrado por la organización del administrador.
     Route::controller(UsuarioOrganizacionController::class)
