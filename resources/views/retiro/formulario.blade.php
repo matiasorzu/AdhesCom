@@ -24,6 +24,11 @@
 
                 <button type="submit" class="btn btn-primary btn-lg w-100">Consultar</button>
             </form>
+
+            {{-- El JS muestra el botón solo si el navegador permite usar la cámara. --}}
+            <button type="button" id="boton-escanear" class="btn btn-outline-primary btn-lg w-100 mt-3 d-none">Escanear con la cámara</button>
+            <div id="aviso-escaner" class="alert alert-secondary mt-3 d-none" role="status"></div>
+            <video id="video-escaner" class="w-100 mt-3 rounded border d-none" muted playsinline></video>
         </div>
     </div>
 @endsection

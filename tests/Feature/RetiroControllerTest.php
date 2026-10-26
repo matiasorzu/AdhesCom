@@ -55,6 +55,16 @@ class RetiroControllerTest extends TestCase
             ->assertSee('autofocus', false);
     }
 
+    public function test_el_formulario_ofrece_escanear_con_la_camara_sin_quitar_el_ingreso_manual(): void
+    {
+        $this->actingAs($this->encargado)->get('/retiro')
+            ->assertOk()
+            ->assertSee('id="boton-escanear"', false)
+            ->assertSee('Escanear con la cámara')
+            ->assertSee('id="video-escaner"', false)
+            ->assertSee('Consultar');
+    }
+
     public function test_un_qr_valido_muestra_la_compra_sin_datos_del_adherente(): void
     {
         $compra = $this->compraVendida([7, 2]);
