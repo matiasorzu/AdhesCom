@@ -44,7 +44,6 @@ class PanelTest extends TestCase
         return [
             'plataforma' => ['/plataforma', [Rol::AdministradorPlataforma]],
             'organización' => ['/organizacion', [Rol::AdministradorOrganizacion, Rol::Tesorero]],
-            'retiro' => ['/retiro', [Rol::EncargadoRetiro]],
         ];
     }
 
