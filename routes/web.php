@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdhesionController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PanelController;
+use App\Http\Controllers\PlataformaController;
 use App\Http\Controllers\PublicoController;
 use App\Http\Controllers\RetiroController;
 use App\Http\Controllers\SolicitudOrganizacionController;
@@ -68,11 +69,21 @@ Route::middleware('auth')->group(function () {
             Route::get('/compras/{compra}/comprobante', 'comprobante')->name('comprobante');
             Route::post('/compras/{compra}/anular', 'anular')->name('anular');
         });
+
+    Route::controller(PlataformaController::class)
+        ->middleware('rol:administrador_plataforma')
+        ->prefix('plataforma')
+        ->name('plataforma.')
+        ->group(function () {
+            Route::get('/solicitudes', 'solicitudes')->name('solicitudes');
+            Route::get('/solicitudes/{solicitud}', 'solicitud')->name('solicitud');
+            Route::post('/solicitudes/{solicitud}/aprobar', 'aprobar')->name('aprobar');
+            Route::post('/solicitudes/{solicitud}/rechazar', 'rechazar')->name('rechazar');
+            Route::post('/solicitudes/{solicitud}/reenviar-credenciales', 'reenviarCredenciales')->name('reenviar');
+        });
 });
 
-// Andamiaje de la Fase 1: rutas de prueba por grupo de roles.
-// Reemplazar por las rutas reales en las fases siguientes.
-Route::view('/plataforma', 'andamiaje', ['titulo' => 'Plataforma'])
-    ->middleware('rol:administrador_plataforma');
+// Andamiaje de la Fase 1: ruta de prueba por grupo de roles.
+// Reemplazar por la ruta real en las fases siguientes.
 Route::view('/organizacion', 'andamiaje', ['titulo' => 'Organización'])
     ->middleware('rol:administrador_organizacion,tesorero');

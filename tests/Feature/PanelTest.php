@@ -42,7 +42,6 @@ class PanelTest extends TestCase
     public static function rutasDeAndamiaje(): array
     {
         return [
-            'plataforma' => ['/plataforma', [Rol::AdministradorPlataforma]],
             'organización' => ['/organizacion', [Rol::AdministradorOrganizacion, Rol::Tesorero]],
         ];
     }
