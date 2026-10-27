@@ -51,3 +51,15 @@ Reglas de negocio y decisiones vigentes:
 - Pendiente de definir, no implementar sin consultarme: verificación automática del comprobante (marca "verificada"), envío de correos al comprador.
 
 - Pendiente de definir, no implementar sin consultarme: categorías de adhesión, estado de cierre de la adhesión, reporte final, verificación del comprobante.
+
+Bitácora de operaciones:
+
+1. La trazabilidad usa una tabla propia (registro_operaciones) y un servicio BitacoraService. Se registra de forma explícita desde los servicios de dominio; no usar observers, eventos de modelo ni paquetes externos.
+2. Los controladores nunca escriben en la bitácora. Solo lo hacen los servicios, dentro de la misma transacción de la operación, para que si la operación falla no quede registro.
+3. La bitácora es de solo-agregar: no se edita ni se borra. El modelo RegistroOperacion lanza excepción en updating y deleting.
+4. No se guardan datos personales ni secretos. BitacoraService elimina, a cualquier profundidad, las claves: nombre, telefono, correo, email, password, contraseña, comprobante. Tampoco se guarda la IP.
+5. Se registran solo las acciones del enum AccionBitacora. No se registran inicios de sesión, reservas ni consultas públicas.
+6. Siempre se pasa organizacion_id de forma explícita. Los eventos de plataforma (solicitudes, aprobación o rechazo) llevan organizacion_id nulo.
+7. Visibilidad: GET /bitacora solo para AdministradorOrganizacion y muestra únicamente su organización. GET /plataforma/bitacora solo para AdministradorPlataforma y muestra únicamente los eventos con organizacion_id nulo. Tesorero y EncargadoRetiro reciben 403. No existe historial público.
+8. Los eventos de un adherente sin cuenta (user_id nulo) se muestran como "Adherente (sin cuenta)".
+9. Las fechas se muestran en la zona America/Asuncion.
