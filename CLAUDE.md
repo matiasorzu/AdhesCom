@@ -56,7 +56,7 @@ Bitácora de operaciones:
 
 1. La trazabilidad usa una tabla propia (registro_operaciones) y un servicio BitacoraService. Se registra de forma explícita desde los servicios de dominio; no usar observers, eventos de modelo ni paquetes externos.
 2. Los controladores nunca escriben en la bitácora. Solo lo hacen los servicios, dentro de la misma transacción de la operación, para que si la operación falla no quede registro.
-3. La bitácora es de solo-agregar: no se edita ni se borra. El modelo RegistroOperacion lanza excepción en updating y deleting.
+3. La bitácora es de solo-agregar: no se edita ni se borra. El modelo RegistroOperacion lanza excepción en updating y deleting, y dos triggers de MySQL (BEFORE UPDATE y BEFORE DELETE sobre registro_operaciones) bloquean además los update() o delete() masivos, DB::table() y el SQL crudo.
 4. No se guardan datos personales ni secretos. BitacoraService elimina, a cualquier profundidad, las claves: nombre, telefono, correo, email, password, contraseña, comprobante. Tampoco se guarda la IP.
 5. Se registran solo las acciones del enum AccionBitacora. No se registran inicios de sesión, reservas ni consultas públicas.
 6. Siempre se pasa organizacion_id de forma explícita. Los eventos de plataforma (solicitudes, aprobación o rechazo) llevan organizacion_id nulo.
