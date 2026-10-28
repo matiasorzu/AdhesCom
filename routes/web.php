@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdhesionController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BitacoraController;
 use App\Http\Controllers\ConsultaPublicaController;
 use App\Http\Controllers\PanelController;
 use App\Http\Controllers\PlataformaController;
@@ -85,6 +86,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/reportes/adherentes', [ReporteAdherentesController::class, 'index'])
         ->middleware('rol:administrador_organizacion')
         ->name('reportes.adherentes');
+
+    Route::get('/bitacora', [BitacoraController::class, 'index'])
+        ->middleware('rol:administrador_organizacion')
+        ->name('bitacora.index');
+
+    Route::get('/plataforma/bitacora', [BitacoraController::class, 'plataforma'])
+        ->middleware('rol:administrador_plataforma')
+        ->name('plataforma.bitacora');
 
     // {usuario} se resuelve en el controlador, filtrado por la organización del administrador.
     Route::controller(UsuarioOrganizacionController::class)

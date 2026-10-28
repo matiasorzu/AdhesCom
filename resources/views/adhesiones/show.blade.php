@@ -81,6 +81,7 @@
 
     @if (auth()->user()->rol === \App\Enums\Rol::AdministradorOrganizacion)
         <a href="{{ route('adhesiones.unidades', $adhesion) }}" class="btn btn-outline-primary mb-3">Estado de unidades</a>
+        <a href="{{ route('bitacora.index', ['adhesion' => $adhesion->id]) }}" class="btn btn-outline-primary mb-3">Historial de esta adhesión</a>
     @endif
 
     @if (auth()->user()->rol === \App\Enums\Rol::AdministradorOrganizacion && $modificable)
