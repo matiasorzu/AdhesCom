@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AccionBitacora;
 use App\Enums\Rol;
 use App\Models\Organizacion;
+use App\Models\RegistroOperacion;
 use App\Models\SolicitudOrganizacion;
 use App\Models\User;
 use App\Services\SolicitudOrganizacionService;
@@ -92,6 +94,34 @@ class CambioPasswordTest extends TestCase
         $this->assertFalse($usuario->debe_cambiar_password);
         $this->assertTrue(Hash::check('NuevaClave123', $usuario->password));
         $this->actingAs($usuario)->get('/panel')->assertOk();
+    }
+
+    public function test_cambiar_la_contrasena_queda_en_la_bitacora_sin_datos_de_la_contrasena(): void
+    {
+        $usuario = $this->usuarioMarcado();
+
+        $this->actingAs($usuario)->post(route('password.actualizar'), [
+            'password_actual' => self::PROVISORIA,
+            'password' => 'NuevaClave123',
+            'password_confirmation' => 'NuevaClave123',
+        ]);
+
+        $registro = RegistroOperacion::where('accion', AccionBitacora::PasswordCambiada)->sole();
+        $this->assertSame($usuario->id, $registro->user_id);
+        $this->assertSame($usuario->organizacion_id, $registro->organizacion_id);
+        $this->assertNull($registro->datos);
+        $this->assertStringNotContainsString('NuevaClave123', json_encode($registro->getAttributes()));
+    }
+
+    public function test_si_los_datos_son_invalidos_no_queda_en_la_bitacora(): void
+    {
+        $this->actingAs($this->usuarioMarcado())->post(route('password.actualizar'), [
+            'password_actual' => 'otra-cosa',
+            'password' => 'NuevaClave123',
+            'password_confirmation' => 'NuevaClave123',
+        ]);
+
+        $this->assertSame(0, RegistroOperacion::count());
     }
 
     public static function datosInvalidos(): array

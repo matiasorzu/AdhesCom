@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\AccionBitacora;
 use App\Enums\EstadoSolicitud;
 use App\Enums\Rol;
 use App\Exceptions\SolicitudDuplicadaException;
@@ -23,6 +24,8 @@ use Illuminate\Support\Facades\Hash;
 class SolicitudOrganizacionService
 {
     use EnviaCredenciales;
+
+    public function __construct(private BitacoraService $bitacora) {}
 
     /**
      * @param  array{organizacion_nombre: string, solicitante_nombre: string, solicitante_correo: string, solicitante_telefono: string}  $datos
@@ -49,7 +52,13 @@ class SolicitudOrganizacionService
         $this->comprobarQueNoEsteRegistrada($datos['organizacion_nombre'], $datos['solicitante_correo']);
 
         // shortcut: dos envíos simultáneos idénticos podrían pasar los controles; si pasa, se rechaza uno al revisar.
-        return SolicitudOrganizacion::create($datos);
+        return DB::transaction(function () use ($datos) {
+            $solicitud = SolicitudOrganizacion::create($datos);
+
+            $this->registrar(AccionBitacora::SolicitudCreada, "Solicitud de organización #{$solicitud->id} recibida", $solicitud);
+
+            return $solicitud;
+        });
     }
 
     /**
@@ -88,6 +97,9 @@ class SolicitudOrganizacionService
             $solicitud->organizacion_creada_id = $organizacion->id;
             $this->marcarRevisada($solicitud, EstadoSolicitud::Aprobada, $revisor);
 
+            // organizacion_id nulo: la aprobación es un evento de plataforma.
+            $this->registrar(AccionBitacora::SolicitudAprobada, "Solicitud de organización #{$solicitud->id} aprobada", $solicitud);
+
             return [$solicitud, $organizacion, $administrador];
         });
 
@@ -114,6 +126,7 @@ class SolicitudOrganizacionService
         $solicitud = DB::transaction(function () use ($solicitud, $revisor) {
             $solicitud = $this->releerPendiente($solicitud);
             $this->marcarRevisada($solicitud, EstadoSolicitud::Rechazada, $revisor);
+            $this->registrar(AccionBitacora::SolicitudRechazada, "Solicitud de organización #{$solicitud->id} rechazada", $solicitud);
 
             return $solicitud;
         });
@@ -141,13 +154,29 @@ class SolicitudOrganizacionService
             ->firstOrFail();
 
         $contrasena = $this->contrasenaProvisoria();
-        $administrador->password = Hash::make($contrasena);
-        $administrador->debe_cambiar_password = true;
-        $administrador->save();
+
+        DB::transaction(function () use ($solicitud, $administrador, $contrasena) {
+            $administrador->password = Hash::make($contrasena);
+            $administrador->debe_cambiar_password = true;
+            $administrador->save();
+
+            // La organización ya existe: el evento queda en su bitácora.
+            $this->registrar(
+                AccionBitacora::CredencialesReenviadas,
+                "Credenciales del administrador de la solicitud #{$solicitud->id} reenviadas",
+                $solicitud, $solicitud->organizacion_creada_id,
+            );
+        });
 
         return $this->enviar($administrador->email, new CredencialesOrganizacionMail(
             $solicitud->organizacionCreada->nombre, $administrador->email, $contrasena,
         ));
+    }
+
+    // En datos solo el id de la solicitud: nunca el nombre ni el correo del solicitante.
+    private function registrar(AccionBitacora $accion, string $descripcion, SolicitudOrganizacion $solicitud, ?int $organizacionId = null): void
+    {
+        $this->bitacora->registrar($accion, $descripcion, $solicitud, $organizacionId, datos: ['solicitud_id' => $solicitud->id]);
     }
 
     private function releerPendiente(SolicitudOrganizacion $solicitud): SolicitudOrganizacion

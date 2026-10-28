@@ -16,6 +16,9 @@
                     @if (auth()->user()->rol === \App\Enums\Rol::AdministradorOrganizacion)
                         <a class="nav-link text-white" href="{{ route('usuarios.index') }}">Usuarios</a>
                         <a class="nav-link text-white" href="{{ route('reportes.adherentes') }}">Reporte por adherente</a>
+                        <a class="nav-link text-white" href="{{ route('bitacora.index') }}">Historial</a>
+                    @elseif (auth()->user()->rol === \App\Enums\Rol::AdministradorPlataforma)
+                        <a class="nav-link text-white" href="{{ route('plataforma.bitacora') }}">Historial</a>
                     @endif
                     <span class="navbar-text text-white">
                         {{ auth()->user()->name }}
