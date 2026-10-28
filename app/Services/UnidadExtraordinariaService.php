@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\AccionBitacora;
 use App\Enums\EstadoUnidad;
 use App\Models\Adhesion;
 use App\Models\Unidad;
@@ -12,6 +13,8 @@ use Illuminate\Support\Facades\DB;
  */
 class UnidadExtraordinariaService
 {
+    public function __construct(private BitacoraService $bitacora) {}
+
     /**
      * Registra una unidad extraordinaria, sin QR ni compra, con el número
      * siguiente al mayor de la adhesión (RN-07). No cambia cantidad_unidades.
@@ -26,12 +29,20 @@ class UnidadExtraordinariaService
             $numero = Unidad::withTrashed()->where('adhesion_id', $adhesion->id)->max('numero') + 1;
 
             // created_by y updated_by los completa RegistraAuditoria.
-            return Unidad::create([
+            $unidad = Unidad::create([
                 'organizacion_id' => $adhesion->organizacion_id,
                 'adhesion_id' => $adhesion->id,
                 'numero' => $numero,
                 'estado' => EstadoUnidad::Extraordinaria,
             ]);
+
+            $this->bitacora->registrar(
+                AccionBitacora::UnidadExtraordinariaRegistrada,
+                "Unidad extraordinaria #{$numero} registrada en la adhesión #{$adhesion->id}",
+                $unidad, $adhesion->organizacion_id, $adhesion->id, ['numero' => $numero],
+            );
+
+            return $unidad;
         });
     }
 }

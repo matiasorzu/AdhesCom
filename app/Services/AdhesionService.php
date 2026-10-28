@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\AccionBitacora;
 use App\Enums\EstadoUnidad;
 use App\Exceptions\AdhesionBloqueadaException;
 use App\Models\Adhesion;
@@ -11,6 +12,8 @@ use Illuminate\Support\Facades\DB;
 
 class AdhesionService
 {
+    public function __construct(private BitacoraService $bitacora) {}
+
     /**
      * Crea la adhesión y genera sus unidades numeradas desde 1 (RN-02).
      *
@@ -23,6 +26,11 @@ class AdhesionService
         return DB::transaction(function () use ($datos) {
             $adhesion = Adhesion::create($datos);
             $this->generarUnidades($adhesion);
+
+            $this->bitacora->registrar(
+                AccionBitacora::AdhesionCreada, "Adhesión #{$adhesion->id} creada con {$adhesion->cantidad_unidades} unidades",
+                $adhesion, $adhesion->organizacion_id, $adhesion->id,
+            );
 
             return $adhesion;
         });
@@ -40,6 +48,9 @@ class AdhesionService
 
             $adhesion->fill($datos);
             $cambiaCantidad = $adhesion->isDirty('cantidad_unidades');
+            $cambios = collect($adhesion->getDirty())
+                ->map(fn ($nuevo, $campo) => [$adhesion->getRawOriginal($campo), $nuevo])
+                ->all();
             $adhesion->save();
 
             if ($cambiaCantidad) {
@@ -48,6 +59,11 @@ class AdhesionService
                 $adhesion->unidades()->forceDelete();
                 $this->generarUnidades($adhesion);
             }
+
+            $this->bitacora->registrar(
+                AccionBitacora::AdhesionActualizada, "Adhesión #{$adhesion->id} actualizada",
+                $adhesion, $adhesion->organizacion_id, $adhesion->id, $cambios,
+            );
 
             return $adhesion;
         });
@@ -65,6 +81,11 @@ class AdhesionService
 
             $adhesion->unidades()->delete();
             $adhesion->delete();
+
+            $this->bitacora->registrar(
+                AccionBitacora::AdhesionEliminada, "Adhesión #{$adhesion->id} eliminada",
+                $adhesion, $adhesion->organizacion_id, $adhesion->id,
+            );
         });
     }
 

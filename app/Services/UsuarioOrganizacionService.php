@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\AccionBitacora;
 use App\Enums\Rol;
 use App\Exceptions\CorreoRegistradoException;
 use App\Exceptions\RolNoPermitidoException;
@@ -21,6 +22,8 @@ class UsuarioOrganizacionService
     use EnviaCredenciales;
 
     private const ROLES_GESTIONABLES = [Rol::Tesorero, Rol::EncargadoRetiro];
+
+    public function __construct(private BitacoraService $bitacora) {}
 
     /**
      * @param  array{name: string, email: string, rol: Rol|string}  $datos  organizacion_id se ignora.
@@ -58,6 +61,8 @@ class UsuarioOrganizacionService
             $usuario->debe_cambiar_password = true;
             $usuario->save();
 
+            $this->registrar(AccionBitacora::UsuarioCreado, "Usuario #{$usuario->id} creado con el rol {$rol->etiqueta()}", $usuario);
+
             return $usuario;
         });
 
@@ -74,8 +79,12 @@ class UsuarioOrganizacionService
     {
         $this->comprobarGestionable($admin, $usuario);
 
-        $usuario->activo = false;
-        $usuario->save();
+        DB::transaction(function () use ($usuario) {
+            $usuario->activo = false;
+            $usuario->save();
+
+            $this->registrar(AccionBitacora::UsuarioDesactivado, "Usuario #{$usuario->id} desactivado", $usuario);
+        });
     }
 
     /**
@@ -85,8 +94,12 @@ class UsuarioOrganizacionService
     {
         $this->comprobarGestionable($admin, $usuario);
 
-        $usuario->activo = true;
-        $usuario->save();
+        DB::transaction(function () use ($usuario) {
+            $usuario->activo = true;
+            $usuario->save();
+
+            $this->registrar(AccionBitacora::UsuarioReactivado, "Usuario #{$usuario->id} reactivado", $usuario);
+        });
     }
 
     /**
@@ -99,11 +112,25 @@ class UsuarioOrganizacionService
         $this->comprobarGestionable($admin, $usuario);
 
         $contrasena = $this->contrasenaProvisoria();
-        $usuario->password = Hash::make($contrasena);
-        $usuario->debe_cambiar_password = true;
-        $usuario->save();
+
+        DB::transaction(function () use ($usuario, $contrasena) {
+            $usuario->password = Hash::make($contrasena);
+            $usuario->debe_cambiar_password = true;
+            $usuario->save();
+
+            $this->registrar(AccionBitacora::CredencialesReenviadas, "Credenciales del usuario #{$usuario->id} reenviadas", $usuario);
+        });
 
         return $this->enviarCredenciales($admin, $usuario, $contrasena);
+    }
+
+    // En datos solo user_id y rol. La organización es la del usuario, ya comprobada igual a la del administrador.
+    private function registrar(AccionBitacora $accion, string $descripcion, User $usuario): void
+    {
+        $this->bitacora->registrar($accion, $descripcion, $usuario, $usuario->organizacion_id, datos: [
+            'user_id' => $usuario->id,
+            'rol' => $usuario->rol->value,
+        ]);
     }
 
     // Sin esto, un administrador de plataforma (organizacion_id nulo) crearía usuarios sin organización.

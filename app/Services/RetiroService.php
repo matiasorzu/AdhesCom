@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\AccionBitacora;
 use App\Enums\EstadoUnidad;
 use App\Exceptions\CompraNoRetirableException;
 use App\Exceptions\QrAnuladoException;
@@ -19,6 +20,8 @@ use Illuminate\Support\Facades\DB;
  */
 class RetiroService
 {
+    public function __construct(private BitacoraService $bitacora) {}
+
     /**
      * Devuelve la compra con sus unidades, sin modificar nada.
      *
@@ -59,6 +62,12 @@ class RetiroService
                 'estado' => EstadoUnidad::Retirada->value,
                 'updated_by' => Auth::id(),
             ]);
+
+            $this->bitacora->registrar(
+                AccionBitacora::RetiroConfirmado, "Retiro de la compra #{$compra->id} confirmado",
+                $compra, $compra->organizacion_id, $compra->adhesion_id,
+                ['compra_id' => $compra->id, 'cantidad_unidades' => $unidades->count()],
+            );
 
             return $compra->load('unidades');
         });

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\AccionBitacora;
 use App\Enums\EstadoUnidad;
 use App\Exceptions\AdhesionFueraDePeriodoException;
 use App\Exceptions\CompraRetiradaException;
@@ -29,6 +30,9 @@ use Throwable;
 class CompraService
 {
     public const MAXIMO_MOTIVO_ANULACION = 500;
+
+    public function __construct(private BitacoraService $bitacora) {}
+
     /**
      * Confirma la compra de las unidades reservadas con ese token.
      *
@@ -89,6 +93,16 @@ class CompraService
                         'reservada_hasta' => null,
                     ]);
 
+                // Sin datos del comprador: la bitácora no guarda datos personales.
+                $this->bitacora->registrar(
+                    AccionBitacora::CompraConfirmada, "Compra #{$compra->id} confirmada con {$unidades->count()} unidades",
+                    $compra, $adhesion->organizacion_id, $adhesion->id, [
+                        'compra_id' => $compra->id,
+                        'cantidad_unidades' => $unidades->count(),
+                        'numeros' => $unidades->pluck('numero')->sort()->values()->all(),
+                    ],
+                );
+
                 return $compra;
             });
         } catch (Throwable $e) {
@@ -148,6 +162,12 @@ class CompraService
             $compra->anulada_por = Auth::id();
             $compra->motivo_anulacion = $motivo;
             $compra->save();
+
+            $this->bitacora->registrar(
+                AccionBitacora::CompraAnulada, "Compra #{$compra->id} anulada por el tesorero",
+                $compra, $compra->organizacion_id, $compra->adhesion_id,
+                ['compra_id' => $compra->id, 'motivo' => $motivo],
+            );
 
             return $compra;
         });
