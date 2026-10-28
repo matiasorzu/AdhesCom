@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\BitacoraService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Tests\Feature\Concerns\ComprasDePrueba;
 use Tests\TestCase;
 
@@ -24,6 +25,8 @@ class BitacoraControllerTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        Storage::fake('local');
 
         $this->organizacion = Organizacion::factory()->create(['estado' => 'aprobada']);
         $this->admin = $this->usuario(Rol::AdministradorOrganizacion, $this->organizacion);
@@ -60,6 +63,18 @@ class BitacoraControllerTest extends TestCase
             ->assertSee('Evento propio')
             ->assertDontSee('Evento ajeno')
             ->assertDontSee('Evento de plataforma');
+    }
+
+    public function test_el_administrador_de_otra_organizacion_no_ve_esos_registros(): void
+    {
+        $this->registrar('Evento de la primera', $this->organizacion->id);
+        $otraOrganizacion = Organizacion::factory()->create(['estado' => 'aprobada']);
+        $otroAdmin = $this->usuario(Rol::AdministradorOrganizacion, $otraOrganizacion);
+
+        $this->actingAs($otroAdmin)->get(route('bitacora.index'))
+            ->assertOk()
+            ->assertDontSee('Evento de la primera')
+            ->assertSee('No hay registros para mostrar.');
     }
 
     public function test_la_plataforma_ve_solo_los_eventos_sin_organizacion(): void
@@ -117,6 +132,108 @@ class BitacoraControllerTest extends TestCase
             ->assertDontSee('Otro');
     }
 
+    public function test_filtra_por_usuario_y_con_filtros_combinados(): void
+    {
+        $adhesion = $this->adhesion($this->organizacion->id);
+        $tesorero = $this->usuario(Rol::Tesorero, $this->organizacion);
+
+        Carbon::setTestNow('2026-10-20 10:00:00');
+        $this->actingAs($tesorero);
+        $this->registrar('Anulada vieja', $this->organizacion->id, accion: AccionBitacora::CompraAnulada, adhesionId: $adhesion->id);
+        Carbon::setTestNow('2026-10-25 10:00:00');
+        $this->registrar('Anulada nueva', $this->organizacion->id, accion: AccionBitacora::CompraAnulada, adhesionId: $adhesion->id);
+        $this->registrar('Extraordinaria', $this->organizacion->id, accion: AccionBitacora::UnidadExtraordinariaRegistrada, adhesionId: $adhesion->id);
+        $this->registrar('Sin adhesión', $this->organizacion->id, accion: AccionBitacora::CompraAnulada);
+        $this->actingAs($this->admin);
+        $this->registrar('Del administrador', $this->organizacion->id, accion: AccionBitacora::CompraAnulada, adhesionId: $adhesion->id);
+
+        $this->get(route('bitacora.index', ['usuario' => $tesorero->id]))
+            ->assertSee('Anulada vieja')->assertSee('Extraordinaria')->assertDontSee('Del administrador')
+            ->assertDontSee("Adhesión #{$adhesion->id} creada");
+
+        $this->get(route('bitacora.index', [
+            'accion' => 'compra_anulada', 'usuario' => $tesorero->id, 'adhesion' => $adhesion->id,
+            'desde' => '2026-10-25', 'hasta' => '2026-10-25',
+        ]))
+            ->assertSee('Anulada nueva')
+            ->assertDontSee('Anulada vieja')
+            ->assertDontSee('Extraordinaria')
+            ->assertDontSee('Sin adhesión')
+            ->assertDontSee('Del administrador');
+    }
+
+    public function test_la_fecha_hasta_incluye_todo_ese_dia(): void
+    {
+        Carbon::setTestNow('2026-10-20 23:59:59');
+        $this->registrar('Al final del día', $this->organizacion->id);
+        Carbon::setTestNow('2026-10-21 00:00:00');
+        $this->registrar('Día siguiente', $this->organizacion->id);
+
+        $this->actingAs($this->admin)->get(route('bitacora.index', ['hasta' => '2026-10-20']))
+            ->assertSee('Al final del día')
+            ->assertDontSee('Día siguiente');
+    }
+
+    public function test_no_acepta_adhesiones_ni_usuarios_de_otra_organizacion_como_filtro(): void
+    {
+        $otra = Organizacion::factory()->create(['estado' => 'aprobada']);
+        $adhesionAjena = $this->adhesion($otra->id);
+        $usuarioAjeno = $this->usuario(Rol::Tesorero, $otra);
+        $this->actingAs($usuarioAjeno);
+        $this->registrar('Evento ajeno', $otra->id, adhesionId: $adhesionAjena->id);
+
+        $this->actingAs($this->admin)->get(route('bitacora.index', ['adhesion' => $adhesionAjena->id]))->assertSessionHasErrors('adhesion');
+        $this->actingAs($this->admin)->get(route('bitacora.index', ['usuario' => $usuarioAjeno->id]))->assertSessionHasErrors('usuario');
+        $this->actingAs($this->admin)->get(route('bitacora.index'))
+            ->assertDontSee('Evento ajeno')
+            ->assertDontSee($usuarioAjeno->name);
+    }
+
+    public function test_la_plataforma_filtra_solo_por_usuarios_de_sus_eventos(): void
+    {
+        $plataforma = $this->plataforma();
+        $this->actingAs($plataforma);
+        $this->registrar('Aprobada', null, accion: AccionBitacora::SolicitudAprobada);
+        $this->actingAs($this->admin);
+        $this->registrar('De la organización', $this->organizacion->id);
+
+        $this->actingAs($plataforma)->get(route('plataforma.bitacora', ['usuario' => $plataforma->id]))
+            ->assertOk()
+            ->assertSee('Aprobada')
+            ->assertDontSee('id="adhesion"', false)
+            ->assertDontSee('<option value="'.$this->admin->id.'"', false);
+        $this->actingAs($plataforma)->get(route('plataforma.bitacora', ['usuario' => $this->admin->id]))->assertSessionHasErrors('usuario');
+    }
+
+    public function test_muestra_la_adhesion_del_registro(): void
+    {
+        $adhesion = $this->adhesion($this->organizacion->id, ['motivo' => 'Kermés patronal']);
+
+        $this->actingAs($this->admin)->get(route('bitacora.index'))->assertSee('Kermés patronal');
+    }
+
+    public function test_la_vista_no_muestra_datos_personales(): void
+    {
+        $adhesion = $this->adhesion($this->organizacion->id);
+        $compra = $this->comprar($adhesion, [1]);
+        $this->actingAs($this->usuario(Rol::Tesorero, $this->organizacion));
+        $this->anular($compra);
+        $this->registrar('Forzado', $this->organizacion->id, [
+            'nombre' => 'Ana Pérez', 'telefono' => '0981000000', 'correo' => 'ana@example.com',
+            'email' => 'ana@example.com',
+        ]);
+
+        // Ningún servicio guarda la IP: la de las peticiones de prueba no debe aparecer.
+        $this->actingAs($this->admin)->get(route('bitacora.index'))
+            ->assertOk()
+            ->assertDontSee('127.0.0.1')
+            ->assertSee("Compra #{$compra->id} confirmada", false)
+            ->assertDontSee('Ana Pérez')
+            ->assertDontSee('0981000000')
+            ->assertDontSee('ana@example.com')
+            ->assertDontSee(basename($compra->comprobante));
+    }
+
     public function test_rechaza_filtros_invalidos(): void
     {
         $this->actingAs($this->admin)
@@ -139,9 +256,9 @@ class BitacoraControllerTest extends TestCase
         $this->actingAs($this->usuario(Rol::Tesorero, $this->organizacion))->get(route('panel'))->assertDontSee('Historial');
     }
 
-    private function registrar(string $descripcion, ?int $organizacionId, array $datos = [], AccionBitacora $accion = AccionBitacora::AdhesionCreada): void
+    private function registrar(string $descripcion, ?int $organizacionId, array $datos = [], AccionBitacora $accion = AccionBitacora::AdhesionCreada, ?int $adhesionId = null): void
     {
-        app(BitacoraService::class)->registrar($accion, $descripcion, organizacionId: $organizacionId, datos: $datos);
+        app(BitacoraService::class)->registrar($accion, $descripcion, organizacionId: $organizacionId, adhesionId: $adhesionId, datos: $datos);
     }
 
     private function usuario(Rol $rol, Organizacion $organizacion): User

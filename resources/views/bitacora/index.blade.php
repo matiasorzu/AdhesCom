@@ -6,7 +6,7 @@
     <h1 class="h3">{{ $titulo }}</h1>
 
     <form method="GET" action="{{ route($ruta) }}" class="row g-2 align-items-end mb-3">
-        <div class="col-12 col-md-3">
+        <div class="col-12 col-md-6 col-lg-3">
             <label for="accion" class="form-label">Acción</label>
             <select id="accion" name="accion" class="form-select">
                 <option value="">Todas las acciones</option>
@@ -15,16 +15,16 @@
                 @endforeach
             </select>
         </div>
-        <div class="col-6 col-md-2">
+        <div class="col-6 col-md-3 col-lg-2">
             <label for="desde" class="form-label">Desde</label>
             <input type="date" id="desde" name="desde" class="form-control" value="{{ $filtros['desde'] ?? '' }}">
         </div>
-        <div class="col-6 col-md-2">
+        <div class="col-6 col-md-3 col-lg-2">
             <label for="hasta" class="form-label">Hasta</label>
             <input type="date" id="hasta" name="hasta" class="form-control" value="{{ $filtros['hasta'] ?? '' }}">
         </div>
         @if ($adhesiones)
-            <div class="col-12 col-md-3">
+            <div class="col-12 col-md-6 col-lg-3">
                 <label for="adhesion" class="form-label">Adhesión</label>
                 <select id="adhesion" name="adhesion" class="form-select">
                     <option value="">Todas las adhesiones</option>
@@ -34,6 +34,15 @@
                 </select>
             </div>
         @endif
+        <div class="col-12 col-md-6 col-lg-2">
+            <label for="usuario" class="form-label">Usuario</label>
+            <select id="usuario" name="usuario" class="form-select">
+                <option value="">Todos los usuarios</option>
+                @foreach ($usuarios as $usuario)
+                    <option value="{{ $usuario->id }}" @selected((int) ($filtros['usuario'] ?? 0) === $usuario->id)>{{ $usuario->name }}</option>
+                @endforeach
+            </select>
+        </div>
         <div class="col-12 col-md-auto d-flex gap-2">
             <button type="submit" class="btn btn-primary flex-fill">Filtrar</button>
             <a href="{{ route($ruta) }}" class="btn btn-outline-secondary flex-fill">Limpiar</a>
@@ -51,6 +60,7 @@
                         <th scope="col">Usuario</th>
                         <th scope="col">Acción</th>
                         <th scope="col" class="d-none d-md-table-cell">Descripción</th>
+                        <th scope="col" class="d-none d-md-table-cell">Adhesión</th>
                         <th scope="col"><span class="visually-hidden">Datos</span></th>
                     </tr>
                 </thead>
@@ -68,9 +78,15 @@
                             </td>
                             <td>
                                 {{ $registro->accion->etiqueta() }}
-                                <div class="small text-muted d-md-none">{{ $registro->descripcion }}</div>
+                                <div class="small text-muted d-md-none">
+                                    {{ $registro->descripcion }}
+                                    @if ($registro->adhesion)
+                                        <br>Adhesión: {{ $registro->adhesion->motivo }}
+                                    @endif
+                                </div>
                             </td>
                             <td class="d-none d-md-table-cell">{{ $registro->descripcion }}</td>
+                            <td class="d-none d-md-table-cell">{{ $registro->adhesion?->motivo }}</td>
                             <td class="text-end">
                                 @if ($registro->datos)
                                     <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap"
@@ -81,7 +97,7 @@
                         </tr>
                         @if ($registro->datos)
                             <tr class="collapse" id="datos-{{ $registro->id }}">
-                                <td colspan="5" class="bg-light">
+                                <td colspan="6" class="bg-light">
                                     <pre class="mb-0 small text-wrap text-break">{{ json_encode($registro->datos, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre>
                                 </td>
                             </tr>
