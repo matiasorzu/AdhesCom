@@ -15,6 +15,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'rol' => \App\Http\Middleware\VerificarRol::class,
         ]);
 
+        // El túnel HTTPS (necesario para la cámara) corre en esta máquina y llega desde
+        // localhost: solo se confía en sus encabezados X-Forwarded-*. No usar '*'.
+        $middleware->trustProxies(at: ['127.0.0.1', '::1']);
+
         $middleware->web(append: [
             \App\Http\Middleware\DesactivarUsuarioInactivo::class,
             \App\Http\Middleware\ExigirCambioPassword::class,
