@@ -13,14 +13,25 @@ Versiones con las que se desarrolló y probó el proyecto:
 | PHP (el de XAMPP) | 8.2.35 | `^8.2` (composer.json) |
 | Composer | 2.10.2 | — |
 | Node.js / npm | 24.22.1 / 11.19.1 | — |
-| MariaDB (la de XAMPP) | 10.4.32 | MySQL o MariaDB con InnoDB |
+| MariaDB (instalada aparte, LTS) | 12.3.3 | MySQL o MariaDB con InnoDB |
 | Laravel | 12.70.0 | `^12.0` |
+
+De XAMPP se usa solo PHP. La MariaDB que trae XAMPP (10.4) ya no tiene soporte: se instala MariaDB por separado, como servicio de Windows, con el instalador MSI de mariadb.org, y la MySQL de XAMPP queda apagada (las dos usan el puerto 3306).
 
 Extensiones de PHP que usa el proyecto y vienen activas en XAMPP: `pdo_mysql`, `mbstring`, `openssl`, `fileinfo` y `curl`. No hace falta `gd`: los QR se generan en SVG.
 
 ### Pasos
 
-1. Encender **MySQL** desde el panel de XAMPP y crear dos bases (por ejemplo, desde phpMyAdmin) con cotejamiento `utf8mb4_unicode_ci`: `adhesiones` (desarrollo) y `adhesiones_test` (pruebas).
+1. Con el servicio **MariaDB** en ejecución, crear las dos bases y un usuario propio para la aplicación (por ejemplo, desde HeidiSQL, que viene con el instalador). No usar `root`: el instalador lo configura con autenticación de Windows (`gssapi`), que PHP no soporta.
+   ```sql
+   CREATE DATABASE adhesiones CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   CREATE DATABASE adhesiones_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   CREATE USER 'adhesiones'@'localhost' IDENTIFIED BY 'una-contrasena';
+   CREATE USER 'adhesiones'@'127.0.0.1' IDENTIFIED BY 'una-contrasena';
+   GRANT ALL PRIVILEGES ON adhesiones.* TO 'adhesiones'@'localhost', 'adhesiones'@'127.0.0.1';
+   GRANT ALL PRIVILEGES ON adhesiones_test.* TO 'adhesiones'@'localhost', 'adhesiones'@'127.0.0.1';
+   ```
+   `adhesiones` es la base de desarrollo y `adhesiones_test` la de las pruebas.
 2. Clonar el repositorio:
    ```
    git clone https://github.com/matiasorzu/AdhesCom.git
@@ -36,13 +47,13 @@ Extensiones de PHP que usa el proyecto y vienen activas en XAMPP: `pdo_mysql`, `
    copy .env.example .env
    php artisan key:generate
    ```
-5. Completar en el `.env` la conexión y la contraseña de los usuarios de ejemplo. Con XAMPP, el usuario por defecto es `root` sin contraseña:
+5. Completar en el `.env` la conexión (con el usuario del paso 1) y la contraseña de los usuarios de ejemplo:
    ```
    DB_HOST=127.0.0.1
    DB_PORT=3306
    DB_DATABASE=adhesiones
-   DB_USERNAME=root
-   DB_PASSWORD=
+   DB_USERNAME=adhesiones
+   DB_PASSWORD=una-contrasena
    SEED_PASSWORD=una-contrasena-para-los-usuarios-de-ejemplo
    ```
    Los correos no se envían: con `MAIL_MAILER=log` se escriben en `storage/logs/laravel.log` (ahí aparecen las contraseñas provisorias).
@@ -75,7 +86,7 @@ La Organización de ejemplo B sirve para comprobar el aislamiento entre organiza
 
 ### Pruebas automatizadas
 
-Las pruebas usan la base `adhesiones_test` (definida en `phpunit.xml`) con las credenciales del `.env`, así que MySQL tiene que estar encendido. Cada prueba recrea las tablas; la base de desarrollo no se toca.
+Las pruebas usan la base `adhesiones_test` (definida en `phpunit.xml`) con las credenciales del `.env`, así que el servicio MariaDB tiene que estar en ejecución. Cada prueba recrea las tablas; la base de desarrollo no se toca.
 
 ```
 php artisan test
