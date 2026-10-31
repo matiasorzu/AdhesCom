@@ -16,7 +16,17 @@ Versiones con las que se desarrolló y probó el proyecto:
 | MariaDB (instalada aparte, LTS) | 12.3.3 | MySQL o MariaDB con InnoDB |
 | Laravel | 12.70.0 | `^12.0` |
 
-De XAMPP se usa solo PHP. La MariaDB que trae XAMPP (10.4) ya no tiene soporte: se instala MariaDB por separado, como servicio de Windows, con el instalador MSI de mariadb.org, y la MySQL de XAMPP queda apagada (las dos usan el puerto 3306).
+De XAMPP se usa solo PHP (`C:\xampp\php\php.exe`, con su `php.ini`), del que dependen `php artisan` y Composer. La MariaDB que trae XAMPP (10.4) ya no tiene soporte: se instala MariaDB por separado, como servicio de Windows, con el instalador MSI de mariadb.org, y la MySQL de XAMPP queda apagada (las dos usan el puerto 3306).
+
+| Parte de XAMPP | Uso en el proyecto |
+|---|---|
+| PHP | Sí: ejecuta `php artisan serve`, `php artisan test` y Composer. |
+| MySQL/MariaDB | No: la reemplaza el servicio MariaDB. Debe quedar apagada. |
+| Apache | No: el servidor de desarrollo es `php artisan serve`. |
+| Panel de control | No hace falta abrirlo: el servicio MariaDB arranca con Windows. |
+| phpMyAdmin | Opcional (necesita Apache); HeidiSQL lo reemplaza. |
+
+No desinstalar XAMPP: se perdería el PHP que usa el proyecto.
 
 Extensiones de PHP que usa el proyecto y vienen activas en XAMPP: `pdo_mysql`, `mbstring`, `openssl`, `fileinfo` y `curl`. No hace falta `gd`: los QR se generan en SVG.
 
