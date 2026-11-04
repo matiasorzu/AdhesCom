@@ -39,13 +39,35 @@ class MenuTest extends TestCase
         }
     }
 
-    public function test_con_sesion_la_marca_lleva_al_panel_y_sin_sesion_a_la_bienvenida(): void
+    public function test_la_marca_adhescom_lleva_siempre_a_las_adhesiones_disponibles(): void
     {
-        $this->get('/login')->assertSee('class="navbar-brand" href="'.url('/').'"', false);
+        $marca = 'href="'.route('inicio').'">AdhesCom</a>';
+
+        $this->get('/login')->assertSee($marca, false);
 
         $this->actingAs(User::factory()->create(['rol' => Rol::Tesorero]))
             ->get(route('tesoreria.index'))
-            ->assertSee('class="navbar-brand" href="'.route('panel').'"', false)
-            ->assertSeeInOrder(['class="nav-link active"', 'aria-current="page"', 'Tesorería', 'class="nav-link"', 'Adhesiones'], false);
+            ->assertSee($marca, false)
+            ->assertSeeInOrder(['Mi panel', 'class="nav-link active"', 'aria-current="page"', 'Tesorería', 'class="nav-link"', 'Adhesiones'], false);
+    }
+
+    public function test_sin_sesion_muestra_las_secciones_publicas_y_el_ingreso(): void
+    {
+        $this->get('/login')
+            ->assertSee('href="'.route('inicio').'"', false)
+            ->assertSee('href="'.route('solicitudes.formulario').'"', false)
+            ->assertSee('href="'.route('login').'"', false)
+            ->assertDontSee('href="'.route('panel').'"', false)
+            ->assertDontSee('Cerrar sesión');
+    }
+
+    public function test_con_sesion_muestra_el_panel_el_cambio_de_contrasena_y_la_salida(): void
+    {
+        $this->actingAs(User::factory()->create(['rol' => Rol::EncargadoRetiro]))
+            ->get(route('retiro.formulario'))
+            ->assertSee('href="'.route('panel').'"', false)
+            ->assertSee('href="'.route('password.cambiar').'"', false)
+            ->assertSee('Cerrar sesión')
+            ->assertDontSee('href="'.route('login').'"', false);
     }
 }
