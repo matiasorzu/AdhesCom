@@ -171,6 +171,19 @@ class PublicoControllerTest extends TestCase
             ->assertDontSee($compra->comprobante);
     }
 
+    public function test_la_pagina_de_la_compra_pide_guardar_su_enlace_y_permite_copiarlo(): void
+    {
+        $adhesion = $this->adhesionConUnidades(3);
+        $this->comprarFlujoCompleto($adhesion, [1]);
+        $compra = Compra::withoutGlobalScopes()->sole();
+
+        $this->get(route('publico.compra', $compra->codigo_qr))
+            ->assertOk()
+            ->assertSee('Guardá este enlace antes de cerrar la página')
+            ->assertSee('value="'.route('publico.compra', $compra->codigo_qr).'"', false)
+            ->assertSee('id="boton-copiar-enlace"', false);
+    }
+
     public function test_un_codigo_qr_inexistente_da_404(): void
     {
         $this->get('/compra/'.str_repeat('x', 40))->assertNotFound();
