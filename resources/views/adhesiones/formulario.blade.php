@@ -23,6 +23,7 @@
             <input type="text" id="motivo" name="motivo" maxlength="255" required
                 value="{{ old('motivo', $adhesion->motivo) }}"
                 class="form-control @error('motivo') is-invalid @enderror">
+            @error('motivo') <div class="invalid-feedback">{{ $message }}</div> @enderror
         </div>
 
         <div class="mb-3">
@@ -33,6 +34,7 @@
                     <option value="{{ $categoria }}" @selected(old('categoria', $adhesion->categoria) === $categoria)>{{ $categoria }}</option>
                 @endforeach
             </select>
+            @error('categoria') <div class="invalid-feedback">{{ $message }}</div> @enderror
         </div>
 
         <div class="row">
@@ -41,12 +43,14 @@
                 <input type="datetime-local" id="fecha_inicio" name="fecha_inicio" required
                     value="{{ old('fecha_inicio', $adhesion->fecha_inicio?->format('Y-m-d\TH:i')) }}"
                     class="form-control @error('fecha_inicio') is-invalid @enderror">
+                @error('fecha_inicio') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </div>
             <div class="col-md-6 mb-3">
                 <label for="fecha_fin" class="form-label">Fecha de fin</label>
                 <input type="datetime-local" id="fecha_fin" name="fecha_fin" required
                     value="{{ old('fecha_fin', $adhesion->fecha_fin?->format('Y-m-d\TH:i')) }}"
                     class="form-control @error('fecha_fin') is-invalid @enderror">
+                @error('fecha_fin') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </div>
         </div>
 
@@ -56,6 +60,7 @@
                 <input type="number" id="precio_unitario" name="precio_unitario" min="1" step="1" required
                     value="{{ old('precio_unitario', $adhesion->precio_unitario) }}"
                     class="form-control @error('precio_unitario') is-invalid @enderror">
+                @error('precio_unitario') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </div>
             <div class="col-md-6 mb-3">
                 <label for="cantidad_unidades" class="form-label">Cantidad de unidades</label>
@@ -63,6 +68,7 @@
                     value="{{ old('cantidad_unidades', $adhesion->cantidad_unidades) }}"
                     class="form-control @error('cantidad_unidades') is-invalid @enderror">
                 <div class="form-text">Entre 1 y 300.</div>
+                @error('cantidad_unidades') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </div>
         </div>
 

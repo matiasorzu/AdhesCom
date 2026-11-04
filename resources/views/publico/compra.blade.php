@@ -23,6 +23,38 @@
             href="data:image/svg+xml;base64,{{ base64_encode($svg) }}">Descargar QR</a>
     </div>
 
+    {{-- El comprador no tiene cuenta ni recibe correo: este enlace es su único acceso al QR. --}}
+    <div class="row justify-content-center mt-4">
+        <div class="col-12 col-md-8 col-lg-6">
+            <div class="alert alert-warning" role="note">
+                <p class="fw-semibold mb-1">Guardá este enlace antes de cerrar la página</p>
+                <p class="mb-0">Es la única forma de volver a ver tu QR. Copialo o descargá el QR.</p>
+            </div>
+
+            <label for="enlace-compra" class="form-label small mb-1">Enlace de tu compra</label>
+            <div class="input-group">
+                <input type="text" class="form-control" id="enlace-compra" value="{{ route('publico.compra', $compra->codigo_qr) }}" readonly>
+                <button type="button" class="btn btn-outline-primary" id="boton-copiar-enlace">Copiar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('boton-copiar-enlace').addEventListener('click', async (evento) => {
+            const boton = evento.currentTarget;
+            const campo = document.getElementById('enlace-compra');
+            try {
+                await navigator.clipboard.writeText(campo.value);
+            } catch {
+                // Sin HTTPS (por ejemplo, por IP en la red local) no hay API del portapapeles.
+                campo.select();
+                document.execCommand('copy');
+            }
+            boton.textContent = 'Copiado';
+            setTimeout(() => { boton.textContent = 'Copiar'; }, 2000);
+        });
+    </script>
+
     <style>
         /* El SVG trae 300 px fijos; en pantallas angostas se achica sin deformarse. */
         .qr svg { display: block; max-width: 100%; height: auto; }

@@ -45,8 +45,12 @@
 
         <div class="d-flex justify-content-between align-items-center mb-2">
             <h2 class="h5 mb-0">Unidades</h2>
-            <div class="small">
-                <span class="badge text-bg-success">Disponible</span>
+            {{-- Cada muestra copia el aspecto real del botón: borde verde, verde relleno y gris. --}}
+            <div class="small d-flex flex-wrap justify-content-end gap-1">
+                <span class="badge border border-success text-success">Disponible</span>
+                @if ($vigente)
+                    <span class="badge text-bg-success">Elegida</span>
+                @endif
                 <span class="badge text-bg-secondary">Ocupada</span>
             </div>
         </div>

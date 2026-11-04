@@ -15,6 +15,7 @@
                         <label for="name" class="form-label">Nombre y apellido</label>
                         <input type="text" class="form-control @error('name') is-invalid @enderror" id="name"
                             name="name" value="{{ old('name') }}" maxlength="255" required autofocus>
+                        @error('name') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
                     <div class="mb-3">
@@ -22,6 +23,7 @@
                         <input type="email" class="form-control @error('email') is-invalid @enderror" id="email"
                             name="email" value="{{ old('email') }}" maxlength="255" required>
                         <div class="form-text">A este correo llegan los datos para iniciar sesión.</div>
+                        @error('email') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
                     <div class="mb-3">
@@ -32,6 +34,7 @@
                                 <option value="{{ $rol->value }}" @selected(old('rol') === $rol->value)>{{ $rol->etiqueta() }}</option>
                             @endforeach
                         </select>
+                        @error('rol') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
                     <div class="d-flex flex-column flex-sm-row gap-2">

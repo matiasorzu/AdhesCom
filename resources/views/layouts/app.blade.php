@@ -7,27 +7,60 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-light">
-    <nav class="navbar navbar-dark bg-primary">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
         <div class="container">
-            <a class="navbar-brand" href="{{ url('/') }}">{{ config('app.name') }}</a>
+            {{-- Con sesión, la marca lleva al panel del rol; sin sesión, a la bienvenida pública. --}}
+            <a class="navbar-brand" href="{{ auth()->check() ? route('panel') : url('/') }}">{{ config('app.name') }}</a>
 
             @auth
-                <div class="d-flex flex-wrap align-items-center gap-3">
-                    @if (auth()->user()->rol === \App\Enums\Rol::AdministradorOrganizacion)
-                        <a class="nav-link text-white" href="{{ route('usuarios.index') }}">Usuarios</a>
-                        <a class="nav-link text-white" href="{{ route('reportes.adherentes') }}">Reporte por adherente</a>
-                        <a class="nav-link text-white" href="{{ route('bitacora.index') }}">Historial</a>
-                    @elseif (auth()->user()->rol === \App\Enums\Rol::AdministradorPlataforma)
-                        <a class="nav-link text-white" href="{{ route('plataforma.bitacora') }}">Historial</a>
-                    @endif
-                    <span class="navbar-text text-white">
-                        {{ auth()->user()->name }}
-                        <span class="badge bg-light text-primary">{{ auth()->user()->rol->etiqueta() }}</span>
-                    </span>
-                    <form method="POST" action="{{ route('logout') }}" class="m-0">
-                        @csrf
-                        <button type="submit" class="btn btn-outline-light btn-sm">Cerrar sesión</button>
-                    </form>
+                @php
+                    // Enlaces del menú por rol: [ruta, patrón de rutas activas, texto].
+                    $enlaces = match (auth()->user()->rol) {
+                        \App\Enums\Rol::AdministradorOrganizacion => [
+                            ['adhesiones.index', 'adhesiones.*', 'Adhesiones'],
+                            ['usuarios.index', 'usuarios.*', 'Usuarios'],
+                            ['reportes.adherentes', 'reportes.*', 'Reporte por adherente'],
+                            ['bitacora.index', 'bitacora.*', 'Historial'],
+                        ],
+                        \App\Enums\Rol::Tesorero => [
+                            ['tesoreria.index', 'tesoreria.*', 'Tesorería'],
+                            ['adhesiones.index', 'adhesiones.*', 'Adhesiones'],
+                        ],
+                        \App\Enums\Rol::EncargadoRetiro => [
+                            ['retiro.formulario', 'retiro.*', 'Retiro'],
+                        ],
+                        \App\Enums\Rol::AdministradorPlataforma => [
+                            ['plataforma.solicitudes', 'plataforma.solicitud*', 'Solicitudes'],
+                            ['plataforma.bitacora', 'plataforma.bitacora', 'Historial'],
+                        ],
+                    };
+                @endphp
+
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu-principal"
+                    aria-controls="menu-principal" aria-expanded="false" aria-label="Abrir el menú">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <div class="collapse navbar-collapse" id="menu-principal">
+                    <ul class="navbar-nav me-auto">
+                        @foreach ($enlaces as [$ruta, $activa, $texto])
+                            <li class="nav-item">
+                                <a @class(['nav-link', 'active' => request()->routeIs($activa)]) href="{{ route($ruta) }}"
+                                    @if (request()->routeIs($activa)) aria-current="page" @endif>{{ $texto }}</a>
+                            </li>
+                        @endforeach
+                    </ul>
+
+                    <div class="d-flex flex-wrap align-items-center gap-2 py-2 py-lg-0">
+                        <span class="navbar-text text-white">
+                            {{ auth()->user()->name }}
+                            <span class="badge bg-light text-primary">{{ auth()->user()->rol->etiqueta() }}</span>
+                        </span>
+                        <form method="POST" action="{{ route('logout') }}" class="m-0">
+                            @csrf
+                            <button type="submit" class="btn btn-outline-light btn-sm">Cerrar sesión</button>
+                        </form>
+                    </div>
                 </div>
             @endauth
         </div>

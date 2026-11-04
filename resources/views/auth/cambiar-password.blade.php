@@ -21,6 +21,7 @@
                             <input type="password" id="password_actual" name="password_actual"
                                 class="form-control @error('password_actual') is-invalid @enderror"
                                 required autofocus autocomplete="current-password">
+                            @error('password_actual') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
                         <div class="mb-3">
@@ -29,6 +30,7 @@
                                 class="form-control @error('password') is-invalid @enderror"
                                 required minlength="8" autocomplete="new-password">
                             <div class="form-text">Al menos 8 caracteres, distinta de la actual.</div>
+                            @error('password') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
                         <div class="mb-3">

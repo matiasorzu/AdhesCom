@@ -36,18 +36,21 @@
                 <label for="nombre" class="form-label">Nombre y apellido</label>
                 <input type="text" class="form-control @error('nombre') is-invalid @enderror" id="nombre" name="nombre"
                     value="{{ old('nombre') }}" maxlength="255" autocomplete="name" required>
+                @error('nombre') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </div>
 
             <div class="mb-3">
                 <label for="telefono" class="form-label">Teléfono</label>
                 <input type="tel" class="form-control @error('telefono') is-invalid @enderror" id="telefono" name="telefono"
                     value="{{ old('telefono') }}" maxlength="30" autocomplete="tel" required>
+                @error('telefono') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </div>
 
             <div class="mb-3">
                 <label for="correo" class="form-label">Correo</label>
                 <input type="email" class="form-control @error('correo') is-invalid @enderror" id="correo" name="correo"
                     value="{{ old('correo') }}" maxlength="255" autocomplete="email" required>
+                @error('correo') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </div>
 
             <div class="mb-3">
@@ -55,6 +58,11 @@
                 <input type="file" class="form-control @error('comprobante') is-invalid @enderror" id="comprobante"
                     name="comprobante" accept=".jpg,.jpeg,.png,.pdf" required>
                 <div class="form-text">Imagen JPG o PNG, o PDF. Máximo 5 MB.</div>
+                @error('comprobante') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                {{-- El navegador no conserva un archivo elegido después de recargar la página. --}}
+                @if ($errors->any())
+                    <div class="form-text text-danger">Volvé a adjuntar el comprobante: se pierde al corregir los datos.</div>
+                @endif
             </div>
 
             <button type="submit" class="btn btn-primary w-100" id="boton-confirmar">Confirmar compra</button>
