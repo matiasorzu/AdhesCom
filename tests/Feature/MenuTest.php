@@ -51,6 +51,22 @@ class MenuTest extends TestCase
             ->assertSeeInOrder(['Mi panel', 'class="nav-link active"', 'aria-current="page"', 'Tesorería', 'class="nav-link"', 'Adhesiones'], false);
     }
 
+    private const BOTON_VOLVER = '" class="btn btn-outline-secondary btn-sm mb-3" id="boton-volver"';
+
+    public function test_el_boton_volver_retrocede_en_el_historial_con_respaldo_al_inicio_o_al_panel(): void
+    {
+        // El respaldo no depende de la página anterior: un enlace a ella alternaría entre dos páginas.
+        $this->from(route('solicitudes.formulario'))->get('/login')
+            ->assertSee('href="'.route('inicio').self::BOTON_VOLVER, false)
+            ->assertSee('history.back()', false);
+
+        $this->actingAs(User::factory()->create(['rol' => Rol::Tesorero]))
+            ->get(route('tesoreria.index'))
+            ->assertSee('href="'.route('panel').self::BOTON_VOLVER, false);
+
+        $this->get(route('inicio'))->assertDontSee('id="boton-volver"', false);
+    }
+
     public function test_sin_sesion_muestra_las_secciones_publicas_y_el_ingreso(): void
     {
         $this->get('/login')
