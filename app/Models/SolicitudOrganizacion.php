@@ -25,6 +25,7 @@ class SolicitudOrganizacion extends Model
         'solicitante_nombre',
         'solicitante_correo',
         'solicitante_telefono',
+        'nota',
     ];
 
     // Igual al default de la columna, para que el modelo recién creado ya lo tenga.

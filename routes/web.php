@@ -116,6 +116,7 @@ Route::middleware('auth')->group(function () {
         ->group(function () {
             Route::get('/solicitudes', 'solicitudes')->name('solicitudes');
             Route::get('/solicitudes/{solicitud}', 'solicitud')->name('solicitud');
+            Route::get('/solicitudes/{solicitud}/nota', 'nota')->name('nota');
             Route::post('/solicitudes/{solicitud}/aprobar', 'aprobar')->name('aprobar');
             Route::post('/solicitudes/{solicitud}/rechazar', 'rechazar')->name('rechazar');
             Route::post('/solicitudes/{solicitud}/reenviar-credenciales', 'reenviarCredenciales')->name('reenviar');

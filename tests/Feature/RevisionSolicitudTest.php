@@ -10,8 +10,10 @@ use App\Models\Organizacion;
 use App\Models\SolicitudOrganizacion;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
@@ -203,6 +205,7 @@ class RevisionSolicitudTest extends TestCase
 
             $this->actingAs($usuario)->get(route('plataforma.solicitudes'))->assertForbidden();
             $this->actingAs($usuario)->get(route('plataforma.solicitud', $solicitud))->assertForbidden();
+            $this->actingAs($usuario)->get(route('plataforma.nota', $solicitud))->assertForbidden();
             $this->actingAs($usuario)->post(route('plataforma.aprobar', $solicitud))->assertForbidden();
             $this->actingAs($usuario)->post(route('plataforma.rechazar', $solicitud))->assertForbidden();
         }
@@ -221,11 +224,37 @@ class RevisionSolicitudTest extends TestCase
             'solicitante_nombre' => 'Ana Pérez',
             'solicitante_correo' => 'ana@example.com',
             'solicitante_telefono' => '0981000000',
+            'nota' => UploadedFile::fake()->create('nota.pdf', 100, 'application/pdf'),
         ]);
 
         $this->assertFalse(User::where('email', 'ana@example.com')->exists());
         $this->post('/login', ['email' => 'ana@example.com', 'password' => 'cualquier-cosa'])->assertSessionHasErrors('email');
         $this->assertGuest();
+    }
+
+    public function test_el_administrador_de_plataforma_ve_la_nota_antes_de_aprobar(): void
+    {
+        Storage::fake('local');
+        $ruta = UploadedFile::fake()->create('nota.pdf', 100, 'application/pdf')->store('notas-solicitudes', 'local');
+        $solicitud = $this->solicitud(['nota' => $ruta]);
+
+        $this->actingAs($this->administrador)->get(route('plataforma.solicitud', $solicitud))
+            ->assertOk()
+            ->assertSee('href="'.route('plataforma.nota', $solicitud).'"', false)
+            ->assertSee('verificá que la nota esté validada por el ente regulador');
+
+        $this->actingAs($this->administrador)->get(route('plataforma.nota', $solicitud))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+    }
+
+    public function test_una_solicitud_anterior_sin_nota_lo_indica_y_la_nota_responde_404(): void
+    {
+        $solicitud = $this->solicitud(['nota' => null]);
+
+        $this->actingAs($this->administrador)->get(route('plataforma.solicitud', $solicitud))
+            ->assertSee('Sin nota (solicitud anterior a este requisito)');
+        $this->actingAs($this->administrador)->get(route('plataforma.nota', $solicitud))->assertNotFound();
     }
 
     private function solicitud(array $atributos = []): SolicitudOrganizacion

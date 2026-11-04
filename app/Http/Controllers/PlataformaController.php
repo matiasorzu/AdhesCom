@@ -10,7 +10,9 @@ use App\Models\SolicitudOrganizacion;
 use App\Services\SolicitudOrganizacionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Revisión de solicitudes de organización por el administrador de plataforma.
@@ -18,9 +20,7 @@ use Illuminate\View\View;
  */
 class PlataformaController extends Controller
 {
-    public function __construct(private SolicitudOrganizacionService $servicio)
-    {
-    }
+    public function __construct(private SolicitudOrganizacionService $servicio) {}
 
     public function solicitudes(): View
     {
@@ -40,6 +40,14 @@ class PlataformaController extends Controller
         $solicitud->load('revisadaPor', 'organizacionCreada');
 
         return view('plataforma.solicitud', compact('solicitud'));
+    }
+
+    // Se muestra en el navegador (imagen o PDF) para verificarla a mano antes de aprobar.
+    public function nota(SolicitudOrganizacion $solicitud): StreamedResponse
+    {
+        abort_unless($solicitud->nota && Storage::disk('local')->exists($solicitud->nota), 404);
+
+        return Storage::disk('local')->response($solicitud->nota);
     }
 
     public function aprobar(Request $request, SolicitudOrganizacion $solicitud): RedirectResponse

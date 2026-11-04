@@ -14,8 +14,12 @@ use App\Models\Organizacion;
 use App\Models\SolicitudOrganizacion;
 use App\Models\User;
 use App\Services\Concerns\EnviaCredenciales;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+use Throwable;
 
 /**
  * Solicitud y aprobación de organizaciones. Ninguno de los modelos usa PerteneceAOrganizacion.
@@ -30,9 +34,11 @@ class SolicitudOrganizacionService
     /**
      * @param  array{organizacion_nombre: string, solicitante_nombre: string, solicitante_correo: string, solicitante_telefono: string}  $datos
      *
+     * La nota (foto o PDF) es obligatoria: el administrador de plataforma la verifica a mano antes de aprobar.
+     *
      * @throws SolicitudDuplicadaException
      */
-    public function solicitar(array $datos): SolicitudOrganizacion
+    public function solicitar(array $datos, UploadedFile $nota): SolicitudOrganizacion
     {
         $datos['organizacion_nombre'] = $this->normalizarNombre($datos['organizacion_nombre']);
         $datos['solicitante_correo'] = mb_strtolower(trim($datos['solicitante_correo']));
@@ -52,13 +58,25 @@ class SolicitudOrganizacionService
         $this->comprobarQueNoEsteRegistrada($datos['organizacion_nombre'], $datos['solicitante_correo']);
 
         // shortcut: dos envíos simultáneos idénticos podrían pasar los controles; si pasa, se rechaza uno al revisar.
-        return DB::transaction(function () use ($datos) {
-            $solicitud = SolicitudOrganizacion::create($datos);
+        $ruta = $nota->store('notas-solicitudes', 'local');
+        if ($ruta === false) {
+            throw new RuntimeException('No se pudo guardar la nota.');
+        }
 
-            $this->registrar(AccionBitacora::SolicitudCreada, "Solicitud de organización #{$solicitud->id} recibida", $solicitud);
+        try {
+            return DB::transaction(function () use ($datos, $ruta) {
+                $solicitud = SolicitudOrganizacion::create([...$datos, 'nota' => $ruta]);
 
-            return $solicitud;
-        });
+                $this->registrar(AccionBitacora::SolicitudCreada, "Solicitud de organización #{$solicitud->id} recibida", $solicitud);
+
+                return $solicitud;
+            });
+        } catch (Throwable $e) {
+            // La transacción ya se revirtió; el archivo no, así que se borra a mano.
+            Storage::disk('local')->delete($ruta);
+
+            throw $e;
+        }
     }
 
     /**
@@ -217,5 +235,4 @@ class SolicitudOrganizacionService
     {
         return preg_replace('/\s+/u', ' ', trim($nombre));
     }
-
 }

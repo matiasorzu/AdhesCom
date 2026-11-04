@@ -44,6 +44,15 @@
                 <dt class="col-sm-4">Teléfono</dt>
                 <dd class="col-sm-8">{{ $solicitud->solicitante_telefono }}</dd>
 
+                <dt class="col-sm-4">Nota</dt>
+                <dd class="col-sm-8">
+                    @if ($solicitud->nota)
+                        <a href="{{ route('plataforma.nota', $solicitud) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">Ver la nota</a>
+                    @else
+                        <span class="text-muted">Sin nota (solicitud anterior a este requisito)</span>
+                    @endif
+                </dd>
+
                 @if ($solicitud->revisada_en)
                     <dt class="col-sm-4">Revisada</dt>
                     <dd class="col-sm-8">{{ $solicitud->revisada_en->format('d/m/Y H:i') }} por {{ $solicitud->revisadaPor?->name ?? '—' }}</dd>
@@ -53,6 +62,9 @@
     </div>
 
     @if ($estado === \App\Enums\EstadoSolicitud::Pendiente)
+        <div class="alert alert-info" role="alert">
+            Antes de aprobar, verificá que la nota esté validada por el ente regulador. Al aprobar se envían las credenciales al solicitante.
+        </div>
         <div class="d-flex flex-column flex-sm-row gap-2">
             <form method="POST" action="{{ route('plataforma.aprobar', $solicitud) }}"
                 onsubmit="return confirm('¿Aprobar esta solicitud? Se va a crear la organización y su administrador, y se le enviarán las credenciales por correo.')">

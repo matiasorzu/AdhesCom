@@ -91,7 +91,7 @@ class BitacoraIntegracionTest extends TestCase
     public function test_solicitud_creada_aprobada_rechazada_y_reenvio_de_credenciales(): void
     {
         $servicio = app(SolicitudOrganizacionService::class);
-        $solicitud = $servicio->solicitar(SolicitudOrganizacion::factory()->raw());
+        $solicitud = $servicio->solicitar(SolicitudOrganizacion::factory()->raw(), UploadedFile::fake()->create('nota.pdf', 100, 'application/pdf'));
         $this->assertRegistro(AccionBitacora::SolicitudCreada, null, null, null);
 
         $plataforma = User::factory()->create(['rol' => Rol::AdministradorPlataforma]);
@@ -226,7 +226,7 @@ class BitacoraIntegracionTest extends TestCase
             ->crear($admin, ['name' => 'Luis Gómez', 'email' => 'luis@example.com', 'rol' => Rol::Tesorero])['usuario'];
         app(UsuarioOrganizacionService::class)->reenviarCredenciales($admin, $usuario);
 
-        $solicitud = app(SolicitudOrganizacionService::class)->solicitar(SolicitudOrganizacion::factory()->raw());
+        $solicitud = app(SolicitudOrganizacionService::class)->solicitar(SolicitudOrganizacion::factory()->raw(), UploadedFile::fake()->create('nota.pdf', 100, 'application/pdf'));
         $plataforma = User::factory()->create(['rol' => Rol::AdministradorPlataforma]);
         $this->actingAs($plataforma);
         $administrador = app(SolicitudOrganizacionService::class)->aprobar($solicitud, $plataforma)['administrador'];
