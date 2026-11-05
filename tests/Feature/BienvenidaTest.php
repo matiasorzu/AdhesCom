@@ -9,49 +9,61 @@ use Illuminate\Support\MessageBag;
 use Illuminate\Support\ViewErrorBag;
 use Tests\TestCase;
 
+/**
+ * Página principal informativa: no lista adhesiones, cada una se accede solo por su enlace.
+ */
 class BienvenidaTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_la_ruta_raiz_muestra_la_bienvenida(): void
+    public function test_la_ruta_raiz_responde_sin_sesion_con_la_pagina_informativa(): void
     {
         $this->get('/')
             ->assertOk()
             ->assertViewIs('bienvenida')
-            ->assertSee('Sistema de gestión de adhesiones comunitarias.')
-            ->assertSee('Por ahora no hay adhesiones abiertas.')
+            ->assertSee('Las adhesiones no son rifas ni juegos de azar.')
+            ->assertSee('Cómo funciona')
+            ->assertSee('Si querés colaborar con una adhesión, usá el enlace que te compartió la organización.')
+            ->assertSee('Universidad Autónoma de Encarnación')
             ->assertSee('name="viewport"', false);
+
+        $this->assertGuest();
     }
 
-    public function test_lista_solo_las_adhesiones_abiertas_de_organizaciones_aprobadas(): void
+    public function test_enlaza_la_solicitud_de_alta_y_el_ingreso(): void
     {
-        $aprobada = Organizacion::factory()->create(['estado' => 'aprobada', 'nombre' => 'Club Deportivo Sur']);
-        $abierta = Adhesion::factory()->vigente()->for($aprobada)->create(['motivo' => 'Pollada solidaria']);
-        Adhesion::factory()->for($aprobada)->create(['motivo' => 'Todavía no empezó', 'fecha_inicio' => now()->addDay(), 'fecha_fin' => now()->addMonth()]);
-        Adhesion::factory()->for($aprobada)->create(['motivo' => 'Ya terminó', 'fecha_inicio' => now()->subMonth(), 'fecha_fin' => now()->subDay()]);
-        Adhesion::factory()->vigente()->for(Organizacion::factory()->create(['estado' => 'pendiente']))->create(['motivo' => 'De una organización pendiente']);
+        $this->get('/')
+            ->assertSee('href="'.route('solicitudes.formulario').'" class="btn btn-primary btn-lg">Solicitar alta de organización</a>', false)
+            ->assertSee('href="'.route('login').'" class="btn btn-link">Ingresar</a>', false);
+    }
+
+    public function test_no_muestra_adhesiones_aunque_haya_vigentes(): void
+    {
+        $adhesion = $this->adhesionVigente();
 
         $this->get('/')
             ->assertOk()
-            ->assertSee('Club Deportivo Sur')
-            ->assertSee('Pollada solidaria')
-            ->assertSee('href="'.route('publico.adhesion', $abierta->codigo_publico).'"', false)
-            ->assertSee('href="'.route('publico.avance', $abierta->codigo_publico).'"', false)
-            ->assertDontSee('Todavía no empezó')
-            ->assertDontSee('Ya terminó')
-            ->assertDontSee('De una organización pendiente');
+            ->assertDontSee('Pollada solidaria')
+            ->assertDontSee('Club Deportivo Sur')
+            ->assertDontSee($adhesion->codigo_publico);
     }
 
-    public function test_busca_por_motivo_o_por_organizacion(): void
+    public function test_un_parametro_de_busqueda_no_cambia_el_contenido(): void
     {
-        $club = Organizacion::factory()->create(['estado' => 'aprobada', 'nombre' => 'Club Deportivo Sur']);
-        $parroquia = Organizacion::factory()->create(['estado' => 'aprobada', 'nombre' => 'Parroquia San José']);
-        Adhesion::factory()->vigente()->for($club)->create(['motivo' => 'Pollada solidaria']);
-        Adhesion::factory()->vigente()->for($parroquia)->create(['motivo' => 'Chipa para la capilla']);
+        $this->adhesionVigente();
 
-        $this->get('/?q=pollada')->assertSee('Pollada solidaria')->assertDontSee('Chipa para la capilla');
-        $this->get('/?q=parroquia')->assertSee('Chipa para la capilla')->assertDontSee('Pollada solidaria');
-        $this->get('/?q=inexistente')->assertSee('No hay adhesiones abiertas que coincidan con la búsqueda.');
+        $this->assertSame(
+            $this->get('/')->assertOk()->getContent(),
+            $this->get('/?q=pollada')->assertOk()->getContent(),
+        );
+    }
+
+    public function test_la_adhesion_se_sigue_accediendo_por_su_enlace(): void
+    {
+        $adhesion = $this->adhesionVigente();
+
+        $this->get(route('publico.adhesion', $adhesion->codigo_publico))->assertOk()->assertSee('Pollada solidaria');
+        $this->get(route('publico.avance', $adhesion->codigo_publico))->assertOk()->assertSee('Pollada solidaria');
     }
 
     public function test_el_layout_muestra_el_mensaje_de_exito(): void
@@ -69,5 +81,12 @@ class BienvenidaTest extends TestCase
             ->get('/')
             ->assertSee('Revisá los siguientes errores:')
             ->assertSee('El campo es obligatorio.');
+    }
+
+    private function adhesionVigente(): Adhesion
+    {
+        $organizacion = Organizacion::factory()->create(['estado' => 'aprobada', 'nombre' => 'Club Deportivo Sur']);
+
+        return Adhesion::factory()->vigente()->for($organizacion)->create(['motivo' => 'Pollada solidaria']);
     }
 }

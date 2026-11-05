@@ -16,7 +16,7 @@
                 // Enlaces del menú: [ruta, patrón de rutas activas, texto]. Sin sesión, las secciones públicas.
                 $enlaces = auth()->guest()
                     ? [
-                        ['inicio', 'inicio', 'Adhesiones disponibles'],
+                        ['inicio', 'inicio', 'Inicio'],
                         ['solicitudes.formulario', 'solicitudes.*', 'Registrar organización'],
                     ]
                     : [['panel', 'panel', 'Mi panel'], ...match (auth()->user()->rol) {
