@@ -21,6 +21,8 @@ class SolicitarOrganizacionRequest extends FormRequest
             'solicitante_nombre' => ['required', 'string', 'max:255'],
             'solicitante_correo' => ['required', 'email', 'max:255'],
             'solicitante_telefono' => ['required', 'string', 'max:30'],
+            // 5 MB = 5120 KB, igual que el comprobante de compra.
+            'nota' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
         ];
     }
 
@@ -39,6 +41,10 @@ class SolicitarOrganizacionRequest extends FormRequest
             'solicitante_correo.max' => 'El correo no puede superar los 255 caracteres.',
             'solicitante_telefono.required' => 'El teléfono es obligatorio.',
             'solicitante_telefono.max' => 'El teléfono no puede superar los 30 caracteres.',
+            'nota.required' => 'Adjuntá la nota de la organización.',
+            'nota.file' => 'La nota no se pudo subir. Intentá de nuevo.',
+            'nota.mimes' => 'La nota debe ser una imagen JPG o PNG, o un PDF.',
+            'nota.max' => 'La nota no puede superar los 5 MB.',
         ];
     }
 }

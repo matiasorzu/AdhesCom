@@ -21,7 +21,7 @@ class SolicitudOrganizacionController extends Controller
     public function enviar(SolicitarOrganizacionRequest $request, SolicitudOrganizacionService $servicio): RedirectResponse
     {
         try {
-            $servicio->solicitar($request->validated());
+            $servicio->solicitar($request->safe()->except('nota'), $request->file('nota'));
         } catch (SolicitudDuplicadaException $e) {
             return back()->withInput()->withErrors([$e->campo => $e->getMessage()]);
         }

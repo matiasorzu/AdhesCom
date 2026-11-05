@@ -15,7 +15,7 @@ use App\Http\Controllers\UnidadesController;
 use App\Http\Controllers\UsuarioOrganizacionController;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'bienvenida');
+Route::get('/', [ConsultaPublicaController::class, 'inicio'])->middleware('throttle:consulta')->name('inicio');
 
 // Adherente sin cuenta: sin auth. Las rutas que escriben llevan throttle por IP.
 Route::controller(PublicoController::class)->name('publico.')->group(function () {
@@ -116,6 +116,7 @@ Route::middleware('auth')->group(function () {
         ->group(function () {
             Route::get('/solicitudes', 'solicitudes')->name('solicitudes');
             Route::get('/solicitudes/{solicitud}', 'solicitud')->name('solicitud');
+            Route::get('/solicitudes/{solicitud}/nota', 'nota')->name('nota');
             Route::post('/solicitudes/{solicitud}/aprobar', 'aprobar')->name('aprobar');
             Route::post('/solicitudes/{solicitud}/rechazar', 'rechazar')->name('rechazar');
             Route::post('/solicitudes/{solicitud}/reenviar-credenciales', 'reenviarCredenciales')->name('reenviar');

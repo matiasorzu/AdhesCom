@@ -8,7 +8,7 @@
             <h1 class="h3">Solicitar una organización</h1>
             <p class="text-muted">Completá los datos. La solicitud queda pendiente hasta que la revise el administrador de la plataforma.</p>
 
-            <form method="POST" action="{{ route('solicitudes.enviar') }}" class="card shadow-sm">
+            <form method="POST" action="{{ route('solicitudes.enviar') }}" enctype="multipart/form-data" class="card shadow-sm">
                 @csrf
                 <div class="card-body">
                     <div class="mb-3">
@@ -40,6 +40,18 @@
                         <input type="tel" class="form-control @error('solicitante_telefono') is-invalid @enderror" id="solicitante_telefono"
                             name="solicitante_telefono" value="{{ old('solicitante_telefono') }}" maxlength="30" autocomplete="tel" required>
                         @error('solicitante_telefono') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="nota" class="form-label">Nota de la organización</label>
+                        <input type="file" class="form-control @error('nota') is-invalid @enderror" id="nota" name="nota"
+                            accept="image/jpeg,image/png,application/pdf" required>
+                        <div class="form-text">Foto o PDF de la nota validada por el ente regulador (JPG, PNG o PDF, hasta 5 MB). Se revisa antes de aprobar la solicitud.</div>
+                        @error('nota') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        {{-- El navegador no conserva el archivo al volver con errores. --}}
+                        @if ($errors->any() && ! $errors->has('nota'))
+                            <div class="form-text text-danger">Volvé a adjuntar la nota.</div>
+                        @endif
                     </div>
 
                     <button type="submit" class="btn btn-primary w-100">Enviar solicitud</button>

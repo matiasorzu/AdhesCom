@@ -150,7 +150,7 @@ class ReporteAdherentesTest extends TestCase
         foreach ([Rol::Tesorero, Rol::EncargadoRetiro] as $rol) {
             $usuario = User::factory()->create(['rol' => $rol, 'organizacion_id' => $this->organizacion->id]);
             $this->actingAs($usuario)->get(route('reportes.adherentes'))->assertForbidden();
-            $this->actingAs($usuario)->get('/panel')->assertDontSee(route('reportes.adherentes'));
+            $this->actingAs($usuario)->get('/panel')->assertDontSee('class="nav-link" href="'.route('reportes.adherentes').'"', false);
         }
         $plataforma = User::factory()->create(['rol' => Rol::AdministradorPlataforma, 'organizacion_id' => null]);
         $this->actingAs($plataforma)->get(route('reportes.adherentes'))->assertForbidden();

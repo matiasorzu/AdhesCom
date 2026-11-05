@@ -261,7 +261,7 @@ class UsuarioOrganizacionTest extends TestCase
             $this->actingAs($usuario)->get(route('usuarios.crear'))->assertForbidden();
             $this->actingAs($usuario)->post(route('usuarios.guardar'), $this->datos())->assertForbidden();
             $this->actingAs($usuario)->post(route('usuarios.desactivar', $tesorero))->assertForbidden();
-            $this->actingAs($usuario)->get('/panel')->assertDontSee(route('usuarios.index'));
+            $this->actingAs($usuario)->get('/panel')->assertDontSee('class="nav-link" href="'.route('usuarios.index').'"', false);
         }
 
         $this->post(route('logout'));

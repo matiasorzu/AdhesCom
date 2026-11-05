@@ -39,13 +39,51 @@ class MenuTest extends TestCase
         }
     }
 
-    public function test_con_sesion_la_marca_lleva_al_panel_y_sin_sesion_a_la_bienvenida(): void
+    public function test_la_marca_adhescom_lleva_siempre_a_las_adhesiones_disponibles(): void
     {
-        $this->get('/login')->assertSee('class="navbar-brand" href="'.url('/').'"', false);
+        $marca = 'href="'.route('inicio').'">AdhesCom</a>';
+
+        $this->get('/login')->assertSee($marca, false);
 
         $this->actingAs(User::factory()->create(['rol' => Rol::Tesorero]))
             ->get(route('tesoreria.index'))
-            ->assertSee('class="navbar-brand" href="'.route('panel').'"', false)
-            ->assertSeeInOrder(['class="nav-link active"', 'aria-current="page"', 'Tesorería', 'class="nav-link"', 'Adhesiones'], false);
+            ->assertSee($marca, false)
+            ->assertSeeInOrder(['Mi panel', 'class="nav-link active"', 'aria-current="page"', 'Tesorería', 'class="nav-link"', 'Adhesiones'], false);
+    }
+
+    private const BOTON_VOLVER = '" class="btn btn-outline-secondary btn-sm mb-3" id="boton-volver"';
+
+    public function test_el_boton_volver_retrocede_en_el_historial_con_respaldo_al_inicio_o_al_panel(): void
+    {
+        // El respaldo no depende de la página anterior: un enlace a ella alternaría entre dos páginas.
+        $this->from(route('solicitudes.formulario'))->get('/login')
+            ->assertSee('href="'.route('inicio').self::BOTON_VOLVER, false)
+            ->assertSee('history.back()', false);
+
+        $this->actingAs(User::factory()->create(['rol' => Rol::Tesorero]))
+            ->get(route('tesoreria.index'))
+            ->assertSee('href="'.route('panel').self::BOTON_VOLVER, false);
+
+        $this->get(route('inicio'))->assertDontSee('id="boton-volver"', false);
+    }
+
+    public function test_sin_sesion_muestra_las_secciones_publicas_y_el_ingreso(): void
+    {
+        $this->get('/login')
+            ->assertSee('href="'.route('inicio').'"', false)
+            ->assertSee('href="'.route('solicitudes.formulario').'"', false)
+            ->assertSee('href="'.route('login').'"', false)
+            ->assertDontSee('href="'.route('panel').'"', false)
+            ->assertDontSee('Cerrar sesión');
+    }
+
+    public function test_con_sesion_muestra_el_panel_el_cambio_de_contrasena_y_la_salida(): void
+    {
+        $this->actingAs(User::factory()->create(['rol' => Rol::EncargadoRetiro]))
+            ->get(route('retiro.formulario'))
+            ->assertSee('href="'.route('panel').'"', false)
+            ->assertSee('href="'.route('password.cambiar').'"', false)
+            ->assertSee('Cerrar sesión')
+            ->assertDontSee('href="'.route('login').'"', false);
     }
 }
