@@ -1,69 +1,63 @@
 @extends('layouts.app')
 
-@section('titulo', 'Adhesiones disponibles')
-
-@php($guaranies = fn (int $monto) => 'Gs. '.number_format($monto, 0, ',', '.'))
+@section('titulo', 'Inicio')
 
 @section('contenido')
-    <div class="text-center py-3 py-md-4">
-        <h1 class="h2">Bienvenido/a a {{ config('app.name') }}</h1>
-        <p class="lead mb-4">Sistema de gestión de adhesiones comunitarias. Elegí una adhesión para colaborar.</p>
+    <section class="text-center py-3 py-md-5">
+        <h1 class="display-6 fw-semibold">{{ config('app.name') }}</h1>
+        <p class="lead col-lg-8 mx-auto">
+            Prototipo de plataforma web para gestionar adhesiones comunitarias: actividades de recaudación
+            en beneficio de una persona o de un grupo de la comunidad.
+        </p>
+        <p class="text-muted col-lg-8 mx-auto">Las adhesiones no son rifas ni juegos de azar.</p>
 
-        <form method="GET" action="{{ route('inicio') }}" role="search" class="row justify-content-center g-2">
-            <div class="col-12 col-md-7 col-lg-6">
-                <label for="q" class="visually-hidden">Buscar adhesión</label>
-                <input type="search" id="q" name="q" value="{{ $busqueda }}" maxlength="100" class="form-control form-control-lg"
-                    placeholder="Buscar por motivo u organización">
-            </div>
-            <div class="col-12 col-md-auto d-grid">
-                <button type="submit" class="btn btn-primary btn-lg">Buscar</button>
-            </div>
-        </form>
+        <div class="d-flex flex-column flex-sm-row justify-content-center align-items-center gap-2 mt-4">
+            <a href="{{ route('solicitudes.formulario') }}" class="btn btn-primary btn-lg">Solicitar alta de organización</a>
+            @guest
+                <a href="{{ route('login') }}" class="btn btn-link">Ingresar</a>
+            @endguest
+        </div>
+    </section>
+
+    <div class="alert alert-info text-center col-lg-8 mx-auto" role="note">
+        Si querés colaborar con una adhesión, usá el enlace que te compartió la organización.
     </div>
 
-    @if ($busqueda !== '')
-        <p class="text-muted">
-            Resultados para «{{ $busqueda }}».
-            <a href="{{ route('inicio') }}">Ver todas</a>
+    <section class="col-lg-8 mx-auto my-5">
+        <h2 class="h4">Qué busca</h2>
+        <p>
+            Reemplazar los registros en papel y las planillas informales por un registro centralizado.
         </p>
-    @endif
+        <p class="mb-0">
+            Así se facilita la organización de cada adhesión, el seguimiento de los aportes, la trazabilidad
+            de las operaciones y la transparencia hacia la comunidad.
+        </p>
+    </section>
 
-    @if ($adhesiones->isEmpty())
-        <div class="alert alert-info">
-            {{ $busqueda !== '' ? 'No hay adhesiones abiertas que coincidan con la búsqueda.' : 'Por ahora no hay adhesiones abiertas.' }}
-        </div>
-    @else
-        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3 mb-3">
-            @foreach ($adhesiones as $adhesion)
-                @php($resumen = $resumenes[$adhesion->id])
-                <div class="col">
-                    <div class="card shadow-sm h-100">
-                        <div class="card-body d-flex flex-column">
-                            <p class="text-muted small mb-1">{{ $adhesion->organizacion->nombre }}</p>
-                            <h2 class="h5">{{ $adhesion->motivo }}</h2>
-                            <p class="mb-1"><span class="fw-semibold">{{ $guaranies($adhesion->precio_unitario) }}</span> por unidad</p>
-                            <p class="small text-muted">Hasta el {{ $adhesion->fecha_fin->format('d/m/Y H:i') }}</p>
-
-                            <div class="mt-auto">
-                                @include('publico._progreso')
-                                <p class="small text-muted mt-1 mb-3">{{ $resumen['disponibles'] }} disponibles</p>
-
-                                <div class="d-flex gap-2">
-                                    <a href="{{ route('publico.adhesion', $adhesion->codigo_publico) }}" class="btn btn-primary flex-fill">Colaborar</a>
-                                    <a href="{{ route('publico.avance', $adhesion->codigo_publico) }}" class="btn btn-outline-secondary">Ver avance</a>
-                                </div>
-                            </div>
+    <section class="col-lg-10 mx-auto mb-5">
+        <h2 class="h4 text-lg-center mb-3">Cómo funciona</h2>
+        <ol class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-3 list-unstyled mb-0">
+            @foreach ([
+                ['Solicitud', 'La organización solicita su alta en la plataforma.'],
+                ['Aprobación', 'El administrador de la plataforma revisa la solicitud y la aprueba.'],
+                ['Adhesión', 'La organización crea su adhesión y comparte su enlace.'],
+                ['Colaboración', 'El adherente compra desde ese enlace y retira con su código QR.'],
+            ] as $numero => [$titulo, $texto])
+                <li class="col">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <p class="text-primary fw-semibold mb-1">Paso {{ $numero + 1 }}</p>
+                            <h3 class="h6">{{ $titulo }}</h3>
+                            <p class="small mb-0">{{ $texto }}</p>
                         </div>
                     </div>
-                </div>
+                </li>
             @endforeach
-        </div>
+        </ol>
+    </section>
 
-        {{ $adhesiones->links() }}
-    @endif
-
-    <p class="text-center text-muted mt-4 mb-0">
-        ¿Tu organización quiere publicar una adhesión?
-        <a href="{{ route('solicitudes.formulario') }}">Solicitá su registro</a>.
-    </p>
+    <footer class="border-top pt-3 text-center small text-muted">
+        <p class="mb-1">Proyecto académico: Trabajo Final de Grado, Universidad Autónoma de Encarnación.</p>
+        <p class="mb-0">{{ config('app.name') }} es un prototipo.</p>
+    </footer>
 @endsection

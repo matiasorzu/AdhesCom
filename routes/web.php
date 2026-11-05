@@ -15,7 +15,8 @@ use App\Http\Controllers\UnidadesController;
 use App\Http\Controllers\UsuarioOrganizacionController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', [ConsultaPublicaController::class, 'inicio'])->middleware('throttle:consulta')->name('inicio');
+// Página informativa, sin consultas: cada adhesión se accede solo por su enlace /a/{codigo}.
+Route::view('/', 'bienvenida')->name('inicio');
 
 // Adherente sin cuenta: sin auth. Las rutas que escriben llevan throttle por IP.
 Route::controller(PublicoController::class)->name('publico.')->group(function () {
