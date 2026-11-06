@@ -1,5 +1,8 @@
 import './bootstrap';
-import 'bootstrap/dist/css/bootstrap.min.css';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/inter/700.css';
+import '../scss/app.scss';
 import * as bootstrap from 'bootstrap';
 
 // Para abrir modales desde los scripts de las vistas.
