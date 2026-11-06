@@ -3,35 +3,43 @@
 @section('titulo', 'Completar la compra')
 
 @section('contenido')
-    <h1 class="h3">{{ $adhesion->motivo }}</h1>
+    <div class="compra-publica mx-auto">
+    <header class="encabezado-publico mb-3">
+        <p class="small mb-1 opacity-75">{{ $adhesion->organizacion->nombre }}</p>
+        <h1 class="h4 mb-2">{{ $adhesion->motivo }}</h1>
+        <p class="small mb-0">
+            Hasta el {{ $adhesion->fecha_fin->format('d/m/Y H:i') }}
+            · Gs. {{ number_format($adhesion->precio_unitario, 0, ',', '.') }} por unidad
+        </p>
+    </header>
 
-    <div class="alert alert-warning d-flex justify-content-between align-items-center" id="aviso-tiempo">
+    {{-- El script cambia alert-warning por alert-danger al vencer la reserva: el fondo gris se aplica solo mientras está vigente. --}}
+    <div class="alert alert-warning aviso-reserva d-flex justify-content-between align-items-center" id="aviso-tiempo">
         <span id="texto-tiempo">Tus unidades están reservadas por</span>
         <strong class="fs-5" id="reloj">--:--</strong>
     </div>
 
-    <div class="card shadow-sm mb-3">
-        <div class="card-body">
-            <h2 class="h6">Resumen</h2>
-            <p class="mb-1">
-                Unidades:
-                @foreach ($reservadas as $unidad)
-                    <span class="badge text-bg-primary">{{ $unidad->numero }}</span>
-                @endforeach
-            </p>
-            <p class="mb-1">
-                {{ $reservadas->count() }} × Gs. {{ number_format($adhesion->precio_unitario, 0, ',', '.') }}
-            </p>
-            <p class="fs-5 fw-semibold mb-0">
-                Total: Gs. {{ number_format($reservadas->count() * $adhesion->precio_unitario, 0, ',', '.') }}
-            </p>
-        </div>
-    </div>
+    <section class="tarjeta p-3 mb-3">
+        <h2 class="h6 d-flex align-items-center gap-2 mb-3"><span class="paso" aria-hidden="true">1</span> Tus unidades</h2>
+        <p class="mb-2">
+            @foreach ($reservadas as $unidad)
+                <span class="badge text-bg-primary fs-6">{{ $unidad->numero }}</span>
+            @endforeach
+        </p>
+        <p class="small text-secondary mb-1">
+            {{ $reservadas->count() }} × Gs. {{ number_format($adhesion->precio_unitario, 0, ',', '.') }}
+        </p>
+        <p class="fs-5 fw-semibold mb-0">
+            Total: Gs. {{ number_format($reservadas->count() * $adhesion->precio_unitario, 0, ',', '.') }}
+        </p>
+        <p class="small text-secondary mb-0">Es el monto a transferir.</p>
+    </section>
 
     <form method="POST" action="{{ route('publico.confirmar', $adhesion->codigo_publico) }}" enctype="multipart/form-data"
-        class="card shadow-sm" id="form-compra">
+        id="form-compra">
         @csrf
-        <div class="card-body">
+        <section class="tarjeta p-3 mb-3">
+            <h2 class="h6 d-flex align-items-center gap-2 mb-3"><span class="paso" aria-hidden="true">2</span> Tus datos</h2>
             <div class="mb-3">
                 <label for="nombre" class="form-label">Nombre y apellido</label>
                 <input type="text" class="form-control @error('nombre') is-invalid @enderror" id="nombre" name="nombre"
@@ -46,14 +54,17 @@
                 @error('telefono') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </div>
 
-            <div class="mb-3">
+            <div class="mb-0">
                 <label for="correo" class="form-label">Correo</label>
                 <input type="email" class="form-control @error('correo') is-invalid @enderror" id="correo" name="correo"
                     value="{{ old('correo') }}" maxlength="255" autocomplete="email" required>
                 @error('correo') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </div>
+        </section>
 
-            <div class="mb-3">
+        <section class="tarjeta p-3 mb-3">
+            <h2 class="h6 d-flex align-items-center gap-2 mb-3"><span class="paso" aria-hidden="true">3</span> Comprobante</h2>
+            <div class="zona-carga">
                 <label for="comprobante" class="form-label">Comprobante de transferencia</label>
                 <input type="file" class="form-control @error('comprobante') is-invalid @enderror" id="comprobante"
                     name="comprobante" accept=".jpg,.jpeg,.png,.pdf" required>
@@ -64,12 +75,13 @@
                     <div class="form-text text-danger">Volvé a adjuntar el comprobante: se pierde al corregir los datos.</div>
                 @endif
             </div>
+        </section>
 
-            <button type="submit" class="btn btn-primary w-100" id="boton-confirmar">Confirmar compra</button>
-        </div>
+        <button type="submit" class="btn btn-primary btn-lg w-100" id="boton-confirmar">Confirmar compra</button>
     </form>
 
     <a href="{{ route('publico.adhesion', $adhesion->codigo_publico) }}" class="btn btn-link mt-2 px-0">Volver a las unidades</a>
+    </div>
 
     <div class="modal fade" id="modal-comprobante" tabindex="-1" aria-labelledby="titulo-comprobante" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
