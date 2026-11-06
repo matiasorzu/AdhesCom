@@ -8,7 +8,7 @@
     <h1 class="h3 mb-3">{{ $editando ? 'Editar adhesión' : 'Nueva adhesión' }}</h1>
 
     @if ($editando)
-        <div class="alert alert-info">Si cambiás la cantidad de unidades, se vuelven a generar todas las unidades desde el número 1.</div>
+        <div class="alert alert-secondary">Si cambiás la cantidad de unidades, se vuelven a generar todas las unidades desde el número 1.</div>
     @endif
 
     <form method="POST" action="{{ $editando ? route('adhesiones.update', $adhesion) : route('adhesiones.store') }}"

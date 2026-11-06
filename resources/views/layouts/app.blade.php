@@ -7,7 +7,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-light">
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
         <div class="container">
             {{-- La marca lleva siempre a las adhesiones disponibles; el panel tiene su propio enlace. --}}
             <a class="navbar-brand fw-semibold" href="{{ route('inicio') }}">{{ config('app.name') }}</a>

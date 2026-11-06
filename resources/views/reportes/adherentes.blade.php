@@ -7,7 +7,7 @@
 @section('contenido')
     <h1 class="h3">Reporte por adherente</h1>
 
-    <div class="alert alert-info" role="note">
+    <div class="alert alert-secondary" role="note">
         El agrupamiento es informativo: reúne las compras cuyo nombre, teléfono y correo coinciden
         (sin distinguir mayúsculas ni espacios, y comparando solo los dígitos del teléfono).
         No incluye compras anuladas ni limita las compras.

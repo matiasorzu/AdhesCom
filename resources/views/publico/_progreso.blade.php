@@ -5,5 +5,5 @@
 </div>
 <div class="progress" role="progressbar" aria-label="Avance de la recaudación"
     aria-valuenow="{{ $resumen['porcentaje'] }}" aria-valuemin="0" aria-valuemax="100" style="height: 1.25rem;">
-    <div class="progress-bar bg-success" style="width: {{ $resumen['porcentaje'] }}%"></div>
+    <div class="progress-bar"style="width: {{ $resumen['porcentaje'] }}%"></div>
 </div>

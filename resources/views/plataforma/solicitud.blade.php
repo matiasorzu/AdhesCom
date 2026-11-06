@@ -62,14 +62,14 @@
     </div>
 
     @if ($estado === \App\Enums\EstadoSolicitud::Pendiente)
-        <div class="alert alert-info" role="alert">
+        <div class="alert alert-secondary" role="alert">
             Antes de aprobar, verificá que la nota esté validada por el ente regulador. Al aprobar se envían las credenciales al solicitante.
         </div>
         <div class="d-flex flex-column flex-sm-row gap-2">
             <form method="POST" action="{{ route('plataforma.aprobar', $solicitud) }}"
                 onsubmit="return confirm('¿Aprobar esta solicitud? Se va a crear la organización y su administrador, y se le enviarán las credenciales por correo.')">
                 @csrf
-                <button type="submit" class="btn btn-success w-100">Aprobar</button>
+                <button type="submit" class="btn btn-primary w-100">Aprobar</button>
             </form>
             <form method="POST" action="{{ route('plataforma.rechazar', $solicitud) }}"
                 onsubmit="return confirm('¿Rechazar esta solicitud? Se le enviará un correo al solicitante, sin el motivo.')">

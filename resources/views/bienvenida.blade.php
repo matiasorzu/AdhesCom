@@ -19,7 +19,7 @@
         </div>
     </section>
 
-    <div class="alert alert-info text-center col-lg-8 mx-auto" role="note">
+    <div class="alert alert-secondary text-center col-lg-8 mx-auto" role="note">
         Si querés colaborar con una adhesión, usá el enlace que te compartió la organización.
     </div>
 

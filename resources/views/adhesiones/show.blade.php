@@ -72,7 +72,7 @@
         <tbody>
             @foreach (\App\Enums\EstadoUnidad::cases() as $estado)
                 <tr>
-                    <th scope="row" class="pe-4">{{ $estado->etiqueta() }}</th>
+                    <th scope="row" class="pe-4"><span class="badge unidad--{{ $estado->value }}">{{ $estado->etiqueta() }}</span></th>
                     <td class="text-end">{{ $totalesPorEstado[$estado->value] ?? 0 }}</td>
                 </tr>
             @endforeach

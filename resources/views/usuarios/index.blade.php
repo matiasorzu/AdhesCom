@@ -57,7 +57,7 @@
                                         <form method="POST" action="{{ route('usuarios.reactivar', $usuario) }}" class="m-0"
                                             onsubmit="return confirm(@js("¿Reactivar a {$usuario->name}? Va a poder iniciar sesión de nuevo."))">
                                             @csrf
-                                            <button type="submit" class="btn btn-sm btn-outline-success">Reactivar</button>
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">Reactivar</button>
                                         </form>
                                     @endif
                                     <form method="POST" action="{{ route('usuarios.reenviar', $usuario) }}" class="m-0"
