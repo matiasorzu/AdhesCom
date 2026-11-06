@@ -10,8 +10,8 @@
     @if ($pendientes->isEmpty())
         <p class="text-muted">No hay solicitudes pendientes.</p>
     @else
-        <div class="table-responsive mb-4">
-            <table class="table table-striped align-middle bg-white">
+        <div class="table-responsive tarjeta mb-4">
+            <table class="table tabla-tarjeta align-middle mb-0">
                 <thead>
                     <tr>
                         <th>Recibida</th>
@@ -41,8 +41,8 @@
     @if ($revisadas->isEmpty())
         <p class="text-muted">Todavía no hay solicitudes revisadas.</p>
     @else
-        <div class="table-responsive">
-            <table class="table align-middle bg-white">
+        <div class="table-responsive tarjeta">
+            <table class="table tabla-tarjeta align-middle mb-0">
                 <thead>
                     <tr>
                         <th>Organización</th>

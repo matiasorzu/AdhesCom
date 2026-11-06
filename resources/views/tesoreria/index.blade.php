@@ -8,8 +8,8 @@
     @if ($adhesiones->isEmpty())
         <p class="text-muted">Todavía no hay adhesiones.</p>
     @else
-        <div class="table-responsive">
-            <table class="table table-striped align-middle bg-white">
+        <div class="table-responsive tarjeta">
+            <table class="table tabla-tarjeta align-middle mb-0">
                 <thead>
                     <tr>
                         <th>Motivo</th>
