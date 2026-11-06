@@ -7,107 +7,116 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-light">
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-        <div class="container">
-            {{-- La marca lleva siempre a las adhesiones disponibles; el panel tiene su propio enlace. --}}
-            <a class="navbar-brand fw-semibold" href="{{ route('inicio') }}">{{ config('app.name') }}</a>
+    @php
+        // Enlaces del menú: [ruta, patrón de rutas activas, texto, ícono]. Sin sesión, las secciones públicas.
+        $enlaces = auth()->guest()
+            ? [
+                ['inicio', 'inicio', 'Inicio', 'panel'],
+                ['solicitudes.formulario', 'solicitudes.*', 'Registrar organización', 'solicitudes'],
+            ]
+            : [['panel', 'panel', 'Mi panel', 'panel'], ...match (auth()->user()->rol) {
+                \App\Enums\Rol::AdministradorOrganizacion => [
+                    ['adhesiones.index', 'adhesiones.*', 'Adhesiones', 'adhesiones'],
+                    ['usuarios.index', 'usuarios.*', 'Usuarios', 'usuarios'],
+                    ['reportes.adherentes', 'reportes.*', 'Reporte por adherente', 'reportes'],
+                    ['bitacora.index', 'bitacora.*', 'Historial', 'historial'],
+                ],
+                \App\Enums\Rol::Tesorero => [
+                    ['tesoreria.index', 'tesoreria.*', 'Tesorería', 'tesoreria'],
+                    ['adhesiones.index', 'adhesiones.*', 'Adhesiones', 'adhesiones'],
+                ],
+                \App\Enums\Rol::EncargadoRetiro => [
+                    ['retiro.formulario', 'retiro.*', 'Retiro', 'retiro'],
+                ],
+                \App\Enums\Rol::AdministradorPlataforma => [
+                    ['plataforma.solicitudes', 'plataforma.solicitud*', 'Solicitudes', 'solicitudes'],
+                    ['plataforma.bitacora', 'plataforma.bitacora', 'Historial', 'historial'],
+                ],
+            }];
+    @endphp
 
-            @php
-                // Enlaces del menú: [ruta, patrón de rutas activas, texto]. Sin sesión, las secciones públicas.
-                $enlaces = auth()->guest()
-                    ? [
-                        ['inicio', 'inicio', 'Inicio'],
-                        ['solicitudes.formulario', 'solicitudes.*', 'Registrar organización'],
-                    ]
-                    : [['panel', 'panel', 'Mi panel'], ...match (auth()->user()->rol) {
-                        \App\Enums\Rol::AdministradorOrganizacion => [
-                            ['adhesiones.index', 'adhesiones.*', 'Adhesiones'],
-                            ['usuarios.index', 'usuarios.*', 'Usuarios'],
-                            ['reportes.adherentes', 'reportes.*', 'Reporte por adherente'],
-                            ['bitacora.index', 'bitacora.*', 'Historial'],
-                        ],
-                        \App\Enums\Rol::Tesorero => [
-                            ['tesoreria.index', 'tesoreria.*', 'Tesorería'],
-                            ['adhesiones.index', 'adhesiones.*', 'Adhesiones'],
-                        ],
-                        \App\Enums\Rol::EncargadoRetiro => [
-                            ['retiro.formulario', 'retiro.*', 'Retiro'],
-                        ],
-                        \App\Enums\Rol::AdministradorPlataforma => [
-                            ['plataforma.solicitudes', 'plataforma.solicitud*', 'Solicitudes'],
-                            ['plataforma.bitacora', 'plataforma.bitacora', 'Historial'],
-                        ],
-                    }];
-            @endphp
+    @auth
+        {{-- Con sesión: menú lateral oscuro. En pantallas chicas se apila arriba y los enlaces se pliegan. --}}
+        <div class="d-lg-flex min-vh-100">
+            <aside class="sidebar d-flex flex-column flex-shrink-0 p-3">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="sidebar-logo"><x-icono nombre="marca" /></span>
+                    <div class="lh-sm flex-grow-1 overflow-hidden">
+                        {{-- La marca lleva siempre a la página principal; el panel tiene su propio enlace. --}}
+                        <a class="sidebar-marca" href="{{ route('inicio') }}">{{ config('app.name') }}</a>
+                        @if (auth()->user()->organizacion)
+                            <div class="small sidebar-tenue text-truncate">{{ auth()->user()->organizacion->nombre }}</div>
+                        @endif
+                    </div>
+                    <button class="btn btn-outline-light sidebar-boton-menu d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#menu-principal"
+                        aria-controls="menu-principal" aria-expanded="false" aria-label="Abrir el menú">
+                        <x-icono nombre="menu" />
+                    </button>
+                </div>
 
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu-principal"
-                aria-controls="menu-principal" aria-expanded="false" aria-label="Abrir el menú">
-                <span class="navbar-toggler-icon"></span>
-            </button>
+                <div class="collapse d-lg-flex flex-column flex-grow-1 mt-3" id="menu-principal">
+                    <nav aria-label="Menú principal">
+                        <ul class="nav flex-column gap-1">
+                            @foreach ($enlaces as [$ruta, $activa, $texto, $icono])
+                                <li class="nav-item">
+                                    <a @class(['nav-link', 'active' => request()->routeIs($activa)]) href="{{ route($ruta) }}"
+                                        @if (request()->routeIs($activa)) aria-current="page" @endif><x-icono :nombre="$icono" /> {{ $texto }}</a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </nav>
 
-            <div class="collapse navbar-collapse" id="menu-principal">
-                <ul class="navbar-nav me-auto">
-                    @foreach ($enlaces as [$ruta, $activa, $texto])
-                        <li class="nav-item">
-                            <a @class(['nav-link', 'active' => request()->routeIs($activa)]) href="{{ route($ruta) }}"
-                                @if (request()->routeIs($activa)) aria-current="page" @endif>{{ $texto }}</a>
-                        </li>
-                    @endforeach
-                </ul>
+                    <div class="mt-4 mt-lg-auto pt-3 border-top sidebar-separador">
+                        <div class="fw-semibold text-white text-truncate">{{ auth()->user()->name }}</div>
+                        <div class="small sidebar-tenue mb-2">{{ auth()->user()->rol->etiqueta() }}</div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="{{ route('password.cambiar') }}" class="btn btn-sm btn-outline-light sidebar-boton"><x-icono nombre="clave" :tamano="16" /> Cambiar contraseña</a>
+                            <form method="POST" action="{{ route('logout') }}" class="m-0">
+                                @csrf
+                                <button type="submit" class="btn btn-sm btn-outline-light sidebar-boton"><x-icono nombre="salir" :tamano="16" /> Cerrar sesión</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </aside>
 
-                <div class="d-flex flex-wrap align-items-center gap-2 py-2 py-lg-0">
-                    @auth
-                        <span class="navbar-text text-white">
-                            {{ auth()->user()->name }}
-                            <span class="badge bg-light text-primary">{{ auth()->user()->rol->etiqueta() }}</span>
-                        </span>
-                        <a href="{{ route('password.cambiar') }}" class="btn btn-link btn-sm link-light">Cambiar contraseña</a>
-                        <form method="POST" action="{{ route('logout') }}" class="m-0">
-                            @csrf
-                            <button type="submit" class="btn btn-outline-light btn-sm">Cerrar sesión</button>
-                        </form>
-                    @else
+            <main @class(['contenido flex-grow-1', 'contenido--oscuro' => request()->routeIs('retiro.*')])>
+                @include('layouts._mensajes')
+                @yield('contenido')
+            </main>
+        </div>
+    @else
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+            <div class="container">
+                {{-- La marca lleva siempre a la página principal. --}}
+                <a class="navbar-brand fw-semibold" href="{{ route('inicio') }}">{{ config('app.name') }}</a>
+
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu-principal"
+                    aria-controls="menu-principal" aria-expanded="false" aria-label="Abrir el menú">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <div class="collapse navbar-collapse" id="menu-principal">
+                    <ul class="navbar-nav me-auto">
+                        @foreach ($enlaces as [$ruta, $activa, $texto])
+                            <li class="nav-item">
+                                <a @class(['nav-link', 'active' => request()->routeIs($activa)]) href="{{ route($ruta) }}"
+                                    @if (request()->routeIs($activa)) aria-current="page" @endif>{{ $texto }}</a>
+                            </li>
+                        @endforeach
+                    </ul>
+
+                    <div class="d-flex flex-wrap align-items-center gap-2 py-2 py-lg-0">
                         <a href="{{ route('login') }}" class="btn btn-outline-light btn-sm">Iniciar sesión</a>
-                    @endauth
+                    </div>
                 </div>
             </div>
-        </div>
-    </nav>
+        </nav>
 
-    <main class="container py-4">
-        @unless (request()->routeIs('inicio'))
-            {{-- Retrocede en el historial del navegador; el href es el respaldo si se entró desde fuera del sitio. --}}
-            <a href="{{ auth()->check() ? route('panel') : route('inicio') }}" class="btn btn-outline-secondary btn-sm mb-3" id="boton-volver">&larr; Volver</a>
-            <script>
-                document.getElementById('boton-volver').addEventListener('click', function (evento) {
-                    // Un enlace a la página anterior sumaría una entrada al historial y alternaría entre dos páginas.
-                    if (history.length > 1 && document.referrer && new URL(document.referrer).origin === location.origin) {
-                        evento.preventDefault();
-                        history.back();
-                    }
-                });
-            </script>
-        @endunless
-
-        @if (session('exito'))
-            <div class="alert alert-success alert-dismissible fade show" role="alert">
-                {{ session('exito') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
-            </div>
-        @endif
-
-        @if ($errors->any())
-            <div class="alert alert-danger" role="alert">
-                <p class="mb-2">Revisá los siguientes errores:</p>
-                <ul class="mb-0">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
-
-        @yield('contenido')
-    </main>
+        <main class="container py-4">
+            @include('layouts._mensajes')
+            @yield('contenido')
+        </main>
+    @endauth
 </body>
 </html>
