@@ -1,1 +1,85 @@
-/* Estilos propios de la aplicación. Bootstrap se importa desde resources/js/app.js. */
+/* Estilos propios de la aplicación. Bootstrap se compila desde resources/scss/app.scss, importado en resources/js/app.js. */
+
+.sidebar { background: #06141B; color: #CCD0CF; }
+.sidebar .nav-link { color: #CCD0CF; }
+.sidebar .nav-link.active { background: #11212D; color: #fff; }
+
+/* Menú lateral: ancho fijo en escritorio y pegado a la ventana; en celular ocupa el ancho y se apila arriba. */
+@media (min-width: 992px) {
+    .sidebar { width: 248px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+}
+.sidebar .nav-link { display: flex; align-items: center; gap: .75rem; min-height: 44px; border-radius: .5rem; }
+.sidebar .nav-link:hover, .sidebar .nav-link:focus-visible { background: #11212D; color: #fff; }
+.sidebar-logo { width: 40px; height: 40px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: #253745; color: #fff; border-radius: .5rem; }
+.sidebar-marca { color: #fff; font-weight: 700; text-decoration: none; }
+.sidebar-marca:hover { color: #CCD0CF; }
+.sidebar-tenue { color: #9BA8AB; }
+.sidebar-separador { border-color: #253745 !important; }
+.sidebar-boton { display: inline-flex; align-items: center; gap: .375rem; min-height: 44px; border-color: #4A5C6A; color: #CCD0CF; }
+.sidebar-boton-menu { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; border-color: #4A5C6A; }
+
+/* Contenido: 32 px de margen interior en escritorio; menos en celular para no perder ancho. */
+.contenido { padding: 1rem; min-width: 0; }
+@media (min-width: 992px) {
+    .contenido { padding: 2rem; }
+}
+/* Pantalla de retiro: fondo oscuro para el escáner. */
+.contenido--oscuro { background: #06141B; color: #CCD0CF; }
+
+/* Tarjetas del rediseño: blancas con borde #CCD0CF. */
+.tarjeta { background: #fff; border: 1px solid #CCD0CF; border-radius: .5rem; }
+.dato-titulo { font-size: .8125rem; color: #4A5C6A; }
+.dato-valor { font-size: 1.5rem; font-weight: 700; color: #06141B; line-height: 1.2; }
+.tarjeta--enlace { color: inherit; transition: border-color .15s; }
+.tarjeta--enlace:hover, .tarjeta--enlace:focus-visible { border-color: #253745; }
+.icono-cuadro { width: 44px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: #E3E6E6; color: #253745; border-radius: .5rem; }
+
+/* Tablas dentro de una tarjeta: encabezado gris y sin borde en la última fila. */
+.tabla-tarjeta > thead th { font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: #4A5C6A; background: #fff; }
+.tabla-tarjeta > :not(caption) > * > * { padding: .75rem 1rem; }
+.tabla-tarjeta > tbody > tr:last-child > * { border-bottom: 0; }
+
+/* Punto de color de un estado de unidad (usa los colores de .unidad--{estado}). */
+.punto { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 3px solid; flex-shrink: 0; }
+
+/* Filtros en forma de píldora; el activo, en #06141B con texto blanco. */
+.filtro-pildora { display: inline-flex; align-items: center; gap: .375rem; min-height: 44px; padding-inline: 1rem; background: #fff; border: 1px solid #CCD0CF; color: #11212D; }
+.filtro-pildora:hover { border-color: #253745; color: #06141B; }
+.filtro-pildora--activa, .filtro-pildora--activa:hover { background: #06141B; border-color: #06141B; color: #fff; }
+
+/* Grilla de unidades: cuadrados de al menos 52 px. */
+.grilla-unidades { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 8px; }
+
+/* Formularios en una tarjeta centrada. */
+.formulario-centrado { max-width: 860px; }
+
+/* Compra pública: columna angosta, pensada primero para el celular. */
+.compra-publica { max-width: 560px; }
+.encabezado-publico { background: #253745; color: #fff; border-radius: .5rem; padding: 1.25rem; }
+.aviso-reserva.alert-warning { background: #CCD0CF; border-color: #9BA8AB; color: #06141B; }
+.paso { width: 28px; height: 28px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: #253745; color: #fff; font-size: .875rem; }
+.zona-carga { border: 2px dashed #9BA8AB; border-radius: .5rem; padding: 1rem; background: #F6F7F7; }
+
+/* Retiro: columna angosta sobre fondo oscuro y marco del escáner. */
+.retiro { max-width: 560px; }
+.marco-escaner { border: 2px solid #9BA8AB; border-radius: .75rem; padding: 1rem; background: #11212D; }
+.resultado-retiro { border-width: 2px; }
+/* En el fondo oscuro, el botón Volver y los mensajes generales necesitan contraste. */
+.contenido--oscuro #boton-volver { color: #CCD0CF; border-color: #4A5C6A; }
+.contenido--oscuro #boton-volver:hover { background: #11212D; color: #fff; }
+
+/* Barra de avance de la recaudación. */
+.progreso-grueso { height: 14px; background: #E3E6E6; }
+
+/* Estado de edición de una adhesión (RN-09). */
+.badge-bloqueada { background: #253745; color: #fff; }
+.badge-editable { background: #E3E6E6; color: #253745; }
+
+/* Colores de los estados de unidad: fuera de la paleta a propósito, para distinguirlos de un vistazo. */
+/* border-width y border-style por separado: el atajo "border: 1px solid" pisaría el color de borde de los botones de Bootstrap que ya usan la clase .unidad (grilla pública). */
+.unidad { height: 44px; display: flex; align-items: center; justify-content: center; border-radius: .5rem; font-weight: 600; font-size: .8125rem; border-width: 1px; border-style: solid; }
+.unidad--disponible     { background: #F3F4F6; color: #374151; border-color: #D1D5DB; }
+.unidad--reservada      { background: #FFEDD5; color: #9A3412; border-color: #FDBA74; }
+.unidad--vendida        { background: #DBEAFE; color: #1E40AF; border-color: #93C5FD; }
+.unidad--retirada       { background: #DCFCE7; color: #166534; border-color: #86EFAC; }
+.unidad--extraordinaria { background: #EDE9FE; color: #5B21B6; border-color: #C4B5FD; }

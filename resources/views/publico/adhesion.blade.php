@@ -34,7 +34,7 @@
     </div>
 
     @unless ($vigente)
-        <div class="alert alert-info">
+        <div class="alert alert-secondary">
             Esta adhesión no está abierta en este momento. Se puede participar del
             {{ $adhesion->fecha_inicio->format('d/m/Y H:i') }} al {{ $adhesion->fecha_fin->format('d/m/Y H:i') }}.
         </div>

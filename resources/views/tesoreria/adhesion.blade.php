@@ -13,8 +13,8 @@
     @if ($compras->isEmpty())
         <p class="text-muted">Todavía no hay compras.</p>
     @else
-        <div class="table-responsive mb-4">
-            <table class="table align-middle bg-white">
+        <div class="table-responsive tarjeta mb-4">
+            <table class="table tabla-tarjeta align-middle mb-0">
                 <thead>
                     <tr>
                         <th>Fecha</th>
@@ -98,8 +98,8 @@
         @endforeach
     @endif
 
-    <section class="card border-warning shadow-sm">
-        <div class="card-header bg-warning-subtle">
+    <section class="card shadow-sm">
+        <div class="card-header unidad--extraordinaria">
             <h2 class="h5 mb-0">Unidades extraordinarias</h2>
         </div>
         <div class="card-body">
@@ -121,7 +121,7 @@
             <form method="POST" action="{{ route('tesoreria.extraordinaria', $adhesion) }}"
                 onsubmit="return confirm('¿Registrar una unidad extraordinaria en esta adhesión? Se le asignará el número siguiente y no se podrá editar ni eliminar la adhesión.')">
                 @csrf
-                <button type="submit" class="btn btn-warning">Registrar unidad extraordinaria</button>
+                <button type="submit" class="btn btn-primary">Registrar unidad extraordinaria</button>
             </form>
         </div>
     </section>

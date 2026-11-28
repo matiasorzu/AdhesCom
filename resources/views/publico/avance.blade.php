@@ -5,57 +5,34 @@
 @php($guaranies = fn (int $monto) => 'Gs. '.number_format($monto, 0, ',', '.'))
 
 @section('contenido')
-    <div class="row justify-content-center">
-        <div class="col-12 col-md-8 col-lg-6">
-            <p class="text-muted mb-1">{{ $adhesion->organizacion->nombre }}</p>
-            <h1 class="h3">{{ $adhesion->motivo }}</h1>
+    <div class="compra-publica mx-auto">
+        <header class="encabezado-publico mb-3">
+            <p class="small mb-1 opacity-75">{{ $adhesion->organizacion->nombre }}</p>
+            <h1 class="h4 mb-2">{{ $adhesion->motivo }}</h1>
+            <p class="small mb-0">
+                Del {{ $adhesion->fecha_inicio->format('d/m/Y H:i') }} al {{ $adhesion->fecha_fin->format('d/m/Y H:i') }}
+                · {{ $guaranies($adhesion->precio_unitario) }} por unidad
+            </p>
+        </header>
 
-            <div class="card shadow-sm mb-3">
-                <div class="card-body">
-                    <h2 class="h6 text-muted mb-1">Monto recaudado</h2>
-                    <p class="display-6 fw-semibold mb-3">{{ $guaranies($resumen['monto_recaudado']) }}</p>
+        <section class="tarjeta p-3 p-lg-4 mb-3">
+            <h2 class="dato-titulo fw-normal mb-1">Monto recaudado</h2>
+            <p class="display-6 fw-bold mb-3">{{ $guaranies($resumen['monto_recaudado']) }}</p>
 
-                    @include('publico._progreso')
-                </div>
-            </div>
+            @include('publico._progreso')
+        </section>
 
-            <div class="row row-cols-3 g-2 text-center mb-3">
+        <div class="row row-cols-3 g-2 text-center mb-3">
+            @foreach ([[$resumen['vendidas'], 'Vendidas'], [$resumen['disponibles'], 'Disponibles'], [$resumen['en_proceso'], 'En proceso de compra']] as [$valor, $etiqueta])
                 <div class="col">
-                    <div class="border rounded bg-white p-2 h-100">
-                        <div class="fs-4 fw-semibold">{{ $resumen['vendidas'] }}</div>
-                        <div class="small text-muted">Vendidas</div>
+                    <div class="tarjeta p-2 h-100">
+                        <div class="dato-valor">{{ $valor }}</div>
+                        <div class="small text-secondary">{{ $etiqueta }}</div>
                     </div>
                 </div>
-                <div class="col">
-                    <div class="border rounded bg-white p-2 h-100">
-                        <div class="fs-4 fw-semibold">{{ $resumen['disponibles'] }}</div>
-                        <div class="small text-muted">Disponibles</div>
-                    </div>
-                </div>
-                <div class="col">
-                    <div class="border rounded bg-white p-2 h-100">
-                        <div class="fs-4 fw-semibold">{{ $resumen['en_proceso'] }}</div>
-                        <div class="small text-muted">En proceso de compra</div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="card shadow-sm mb-3">
-                <div class="card-body">
-                    <dl class="row mb-0">
-                        <dt class="col-5">Desde</dt>
-                        <dd class="col-7">{{ $adhesion->fecha_inicio->format('d/m/Y H:i') }}</dd>
-
-                        <dt class="col-5">Hasta</dt>
-                        <dd class="col-7">{{ $adhesion->fecha_fin->format('d/m/Y H:i') }}</dd>
-
-                        <dt class="col-5">Precio por unidad</dt>
-                        <dd class="col-7 mb-0">{{ $guaranies($adhesion->precio_unitario) }}</dd>
-                    </dl>
-                </div>
-            </div>
-
-            <a href="{{ route('publico.adhesion', $adhesion->codigo_publico) }}" class="btn btn-outline-primary w-100">Ver las unidades</a>
+            @endforeach
         </div>
+
+        <a href="{{ route('publico.adhesion', $adhesion->codigo_publico) }}" class="btn btn-primary btn-lg w-100">Adherirme</a>
     </div>
 @endsection

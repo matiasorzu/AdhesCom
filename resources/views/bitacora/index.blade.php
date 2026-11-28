@@ -52,8 +52,8 @@
     @if ($registros->isEmpty())
         <p class="text-muted">No hay registros para mostrar.</p>
     @else
-        <div class="table-responsive">
-            <table class="table align-middle bg-white">
+        <div class="table-responsive tarjeta">
+            <table class="table tabla-tarjeta align-middle mb-0">
                 <thead>
                     <tr>
                         <th scope="col">Fecha y hora</th>

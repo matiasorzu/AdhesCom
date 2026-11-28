@@ -7,7 +7,7 @@
 @section('contenido')
     <h1 class="h3">Reporte por adherente</h1>
 
-    <div class="alert alert-info" role="note">
+    <div class="alert alert-secondary" role="note">
         El agrupamiento es informativo: reúne las compras cuyo nombre, teléfono y correo coinciden
         (sin distinguir mayúsculas ni espacios, y comparando solo los dígitos del teléfono).
         No incluye compras anuladas ni limita las compras.
@@ -35,8 +35,8 @@
     @if ($aportes->isEmpty())
         <p class="text-muted">Todavía no hay compras para mostrar.</p>
     @else
-        <div class="table-responsive">
-            <table class="table align-middle bg-white">
+        <div class="table-responsive tarjeta">
+            <table class="table tabla-tarjeta align-middle mb-0">
                 <thead>
                     <tr>
                         <th scope="col">Nombre</th>
