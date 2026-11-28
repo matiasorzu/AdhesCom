@@ -35,9 +35,14 @@
                 </p>
             </div>
 
-            @if ($esAdministrador)
-                <div class="d-flex flex-wrap gap-2">
-                    <a href="{{ route('adhesiones.unidades', $adhesion) }}" class="btn btn-primary">Estado de unidades</a>
+            <div class="d-flex flex-wrap gap-2">
+                {{-- Fuera del bloque del administrador: el tesorero también ve el reporte final. --}}
+                @if ($adhesion->estaFinalizada())
+                    <a href="{{ route('adhesiones.reporte-final', $adhesion) }}" class="btn btn-primary">Reporte final</a>
+                @endif
+
+                @if ($esAdministrador)
+                    <a href="{{ route('adhesiones.unidades', $adhesion) }}" class="btn {{ $adhesion->estaFinalizada() ? 'btn-outline-primary' : 'btn-primary' }}">Estado de unidades</a>
                     <a href="{{ route('bitacora.index', ['adhesion' => $adhesion->id]) }}" class="btn btn-outline-primary">Historial de esta adhesión</a>
                     @if ($modificable)
                         <a href="{{ route('adhesiones.edit', $adhesion) }}" class="btn btn-outline-secondary">Editar</a>
@@ -48,8 +53,8 @@
                             <button type="submit" class="btn btn-outline-danger">Eliminar</button>
                         </form>
                     @endif
-                </div>
-            @endif
+                @endif
+            </div>
         </div>
 
         @unless ($modificable)
