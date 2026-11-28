@@ -8,6 +8,7 @@ use App\Http\Controllers\PanelController;
 use App\Http\Controllers\PlataformaController;
 use App\Http\Controllers\PublicoController;
 use App\Http\Controllers\ReporteAdherentesController;
+use App\Http\Controllers\ReporteFinalController;
 use App\Http\Controllers\RetiroController;
 use App\Http\Controllers\SolicitudOrganizacionController;
 use App\Http\Controllers\TesoreriaController;
@@ -88,7 +89,11 @@ Route::middleware('auth')->group(function () {
         ->middleware('rol:administrador_organizacion')
         ->name('reportes.adherentes');
 
-    Route::get('/bitacora', [BitacoraController::class, 'index'])
+    Route::get('/adhesiones/{adhesion}/reporte-final', [ReporteFinalController::class, 'show'])
+        ->middleware('rol:administrador_organizacion,tesorero')
+        ->name('adhesiones.reporte-final');
+
+    Route::get('/bitacora',[BitacoraController::class, 'index'])
         ->middleware('rol:administrador_organizacion')
         ->name('bitacora.index');
 

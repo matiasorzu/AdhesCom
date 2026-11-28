@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\EstadoUnidad;
+use App\Exceptions\AdhesionNoFinalizadaException;
 use App\Exceptions\EstadoUnidadInvalidoException;
 use App\Models\Adhesion;
 use App\Models\Compra;
@@ -37,9 +38,45 @@ class ConsultaAdhesionService
             'disponibles' => $conteo[EstadoUnidad::Disponible->value],
             'en_proceso' => $conteo[EstadoUnidad::Reservada->value],
             'extraordinarias' => $conteo[EstadoUnidad::Extraordinaria->value],
-            'monto_recaudado' => $vendidas * $adhesion->precio_unitario,
+            'monto_recaudado' => $this->montoRecaudado($adhesion, $conteo),
             'porcentaje' => $total === 0 ? 0 : intdiv($vendidas * 100, $total),
         ];
+    }
+
+    /**
+     * Cifras del reporte final (RF-12). Con la adhesión finalizada ninguna reserva puede
+     * confirmarse, así que toda unidad reservada, vigente o vencida, cuenta como disponible.
+     *
+     * @return array{disponibles: int, vendidas: int, retiradas: int, extraordinarias: int, monto_recaudado: int}
+     *
+     * @throws AdhesionNoFinalizadaException
+     */
+    public function reporteFinal(Adhesion $adhesion): array
+    {
+        if (! $adhesion->estaFinalizada()) {
+            throw new AdhesionNoFinalizadaException($adhesion);
+        }
+
+        $conteo = $this->conteoPorEstado($adhesion);
+
+        return [
+            'disponibles' => $conteo[EstadoUnidad::Disponible->value] + $conteo[EstadoUnidad::Reservada->value],
+            'vendidas' => $conteo[EstadoUnidad::Vendida->value],
+            'retiradas' => $conteo[EstadoUnidad::Retirada->value],
+            'extraordinarias' => $conteo[EstadoUnidad::Extraordinaria->value],
+            'monto_recaudado' => $this->montoRecaudado($adhesion, $conteo),
+        ];
+    }
+
+    /**
+     * Vendidas y retiradas × precio unitario. Las unidades de una compra anulada vuelven a
+     * disponible, así que nunca suman; las extraordinarias no suman (RN-07).
+     *
+     * @param  array<string, int>  $conteo  resultado de conteoPorEstado()
+     */
+    private function montoRecaudado(Adhesion $adhesion, array $conteo): int
+    {
+        return ($conteo[EstadoUnidad::Vendida->value] + $conteo[EstadoUnidad::Retirada->value]) * $adhesion->precio_unitario;
     }
 
     /**

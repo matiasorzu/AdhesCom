@@ -96,6 +96,14 @@ class Adhesion extends Model
     }
 
     /**
+     * Finalizada: ya pasó fecha_fin. Complementa estaVigente(), que incluye el extremo (RF-12).
+     */
+    public function estaFinalizada(): bool
+    {
+        return now()->gt($this->fecha_fin);
+    }
+
+    /**
      * Solo se edita o elimina si todas sus unidades están disponibles (RN-09, RF-03).
      */
     public function puedeModificarse(): bool

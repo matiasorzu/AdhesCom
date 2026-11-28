@@ -5,7 +5,12 @@
 @section('contenido')
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <h1 class="h3 mb-0">{{ $adhesion->motivo }}</h1>
-        <a href="{{ route('tesoreria.index') }}" class="btn btn-outline-secondary">Volver a tesorería</a>
+        <div class="d-flex flex-wrap gap-2">
+            @if ($adhesion->estaFinalizada())
+                <a href="{{ route('adhesiones.reporte-final', $adhesion) }}" class="btn btn-primary">Reporte final</a>
+            @endif
+            <a href="{{ route('tesoreria.index') }}" class="btn btn-outline-secondary">Volver a tesorería</a>
+        </div>
     </div>
 
     <h2 class="h5">Compras</h2>

@@ -21,6 +21,8 @@ Metodología: Extreme Programming. Trabajamos en iteraciones pequeñas, con prue
 
 Regla importante: no inventes funcionalidades ni requisitos. Si algo no está definido, preguntame antes de implementarlo. Hay decisiones pendientes que no debés resolver por tu cuenta.
 
+Regla de Git (permanente): Claude Code no ejecuta git commit, git push, git merge ni git rebase. Solo modifica archivos y propone el mensaje de commit en texto. Los mensajes de commit no llevan Co-Authored-By ni ninguna mención a Claude o a herramientas de IA.
+
 
 Reglas de negocio y decisiones vigentes:
 
@@ -32,7 +34,7 @@ Reglas de negocio y decisiones vigentes:
 - Un QR corresponde a una compra y agrupa sus unidades; es único en toda la plataforma y solo puede usarse una vez para el retiro, completo y sin retiro parcial (RN-03, RN-04).
 - Ninguna organización opera sin ser aprobada por el Administrador de Plataforma (RN-01). Los usuarios solo operan dentro de su organización (RN-05).
 - Solo se puede reservar y comprar en una adhesión abierta: su organización está aprobada (RN-01) y la fecha actual está entre fecha_inicio y fecha_fin. Las dos condiciones se comprueban por separado: la organización aprobada, al buscar la adhesión con Adhesion::publicas() en PublicoController (si no está aprobada, la ruta responde 404); el rango de fechas, con Adhesion::estaVigente(), que comprueban ReservaService::reservar() y CompraService::confirmar() (lanzan AdhesionFueraDePeriodoException). El rango de fechas es una decisión provisoria, pendiente de confirmar.
-- El monto inicial (dinero de la comisión o donado) NO forma parte de las unidades: se informa aparte en el reporte final. Todavía no se implementa.
+- El monto inicial (dinero de la comisión o donado) NO forma parte de las unidades ni del reporte final (RF-12). Decidido: queda fuera del alcance del prototipo y no se registra.
 - Anulación de compra: solo el rol Tesorero puede anular una compra, con un motivo obligatorio (máximo 500 caracteres), y nunca una compra ya retirada. La compra no se borra: queda anulada (anulada_en, anulada_por, motivo_anulacion) y guarda los números de sus unidades. Sus unidades vuelven a 'disponible' y pierden el vínculo con la compra. El QR de una compra anulada ya no sirve para el retiro. El comprador no puede reemplazar el comprobante: debe volver a comprar. El comprador ve el motivo en la página pública de su compra; el envío por correo es una mejora futura.
 - El sistema no verifica automáticamente la autenticidad de las transferencias; esa verificación es manual y externa. La anulación es el mecanismo para invalidar una compra cuyo comprobante resulta falso.
 - Unidad extraordinaria (RN-07): la registra el tesorero de forma retroactiva, sin QR, en estado 'extraordinaria'. Su número es el mayor número existente de la adhesión + 1 (queda por encima de la cantidad original). No suma al total recaudado (decisión provisoria, pendiente).
@@ -49,14 +51,16 @@ Reglas de negocio y decisiones vigentes:
 - Un usuario nuevo recibe una contraseña provisoria aleatoria por correo, guardada hasheada; el envío se hace después de confirmar la transacción y, si falla, el usuario queda creado y se puede reenviar.
 - El modelo User NO usa PerteneceAOrganizacion (provocaría recursión al autenticar). Toda consulta, creación o modificación de usuarios por un AdministradorOrganizacion debe filtrar explícitamente por su organizacion_id; la organizacion_id de un usuario nuevo se toma SIEMPRE del administrador autenticado, nunca del formulario. Un usuario de otra organización responde 404.
 - Estado efectivo de una unidad: una unidad 'reservada' cuya reservada_hasta ya venció cuenta como 'disponible' en conteos, filtros y consultas, aunque el comando de liberación todavía no haya corrido.
-- Consulta pública (RF-09): muestra, por adhesión, unidades vendidas ('vendida' + 'retirada'), disponibles (estado efectivo), unidades en proceso de compra (reservadas vigentes) y monto recaudado = vendidas × precio_unitario, con barra de progreso. No incluye unidades extraordinarias (pendiente 6) ni los aportes iniciales (reporte final, pendiente). No expone datos personales ni comprobantes.
+- Consulta pública (RF-09): muestra, por adhesión, unidades vendidas ('vendida' + 'retirada'), disponibles (estado efectivo), unidades en proceso de compra (reservadas vigentes) y monto recaudado = vendidas × precio_unitario, con barra de progreso. No incluye unidades extraordinarias (pendiente 6) ni los aportes iniciales (fuera del alcance). No expone datos personales ni comprobantes.
 - Página principal ("/"): es informativa y estática (qué es AdhesCom, qué busca, cómo funciona, solicitud de alta e ingreso); no lista ni busca adhesiones y no consulta la base de datos. Cada adhesión se accede solo por su enlace /a/{codigo}, que comparte la organización. Trabajo futuro, NO implementado: un portal opcional donde cada organización decida si publica su adhesión.
 - El total de unidades de una adhesión, para la barra de progreso, excluye las extraordinarias.
 - Las compras anuladas nunca cuentan como vendidas ni como aportes.
 - Reporte por adherente (RF-11): agrupa las compras de la organización por nombre, teléfono y correo del comprador, normalizados (nombre y correo sin espacios sobrantes y en minúsculas; teléfono solo con dígitos). Es informativo: no impone ningún límite ni restricción a las compras.
+- Adhesión finalizada: ya pasó su fecha_fin (Adhesion::estaFinalizada(), now() > fecha_fin; complemento de estaVigente(), que incluye el extremo). No hay estado de cierre, columnas ni migraciones para esto.
+- Reporte final (RF-12): GET /adhesiones/{adhesion}/reporte-final, solo para AdministradorOrganizacion y Tesorero (otros roles 403, otra organización 404, anónimo al login). Lo calcula ConsultaAdhesionService::reporteFinal(), que lanza AdhesionNoFinalizadaException si la adhesión no finalizó; en ese caso la página responde 200 con un aviso y la fecha de fin, sin cifras. Muestra motivo, categoría, fechas, precio unitario, cantidad de unidades, total recaudado (vendidas + retiradas × precio unitario, compras no anuladas), unidades disponibles, vendidas y retiradas, y las extraordinarias aparte sin sumarlas al total. En el reporte final toda unidad 'reservada', vigente o vencida, cuenta como disponible, porque después de la fecha de fin ninguna reserva puede confirmarse. No incluye aportes iniciales, gastos, nombres de donantes, listado de adherentes ni datos personales, y no tiene exportación. El enlace "Reporte final" aparece en el detalle de la adhesión y en la página de la adhesión en tesorería, solo si finalizó.
 - Pendiente de definir, no implementar sin consultarme: verificación automática del comprobante (marca "verificada"), envío de correos al comprador.
 
-- Pendiente de definir, no implementar sin consultarme: categorías de adhesión, estado de cierre de la adhesión, reporte final, verificación del comprobante.
+- Pendiente de definir, no implementar sin consultarme: categorías de adhesión, verificación del comprobante.
 
 Bitácora de operaciones:
 
