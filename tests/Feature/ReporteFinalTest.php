@@ -161,6 +161,61 @@ class ReporteFinalTest extends TestCase
         $this->assertTrue($adhesion->estaFinalizada());
     }
 
+    public function test_no_finalizada_no_muestra_ninguna_cifra_del_reporte(): void
+    {
+        $adhesion = $this->adhesion($this->organizacion->id, ['precio_unitario' => 5000]);
+        $this->comprar($adhesion, [1, 2]);
+
+        $this->actingAs($this->administrador)->get(route('adhesiones.reporte-final', $adhesion))
+            ->assertOk()
+            ->assertSee('todavía no finalizó')
+            ->assertDontSee('Gs. 10.000')
+            ->assertDontSee('Disponibles')
+            ->assertDontSee('Vendidas')
+            ->assertDontSee('Retiradas')
+            ->assertDontSee('Unidades extraordinarias');
+    }
+
+    public function test_las_compras_anuladas_no_suman_al_total(): void
+    {
+        $adhesion = $this->adhesion($this->organizacion->id, ['precio_unitario' => 5000, 'cantidad_unidades' => 10]);
+        $this->anular($this->comprar($adhesion, [1, 2, 3]));
+        $this->comprar($adhesion, [4]);
+        $this->travelTo($adhesion->fresh()->fecha_fin->addMinute());
+
+        $this->actingAs($this->tesorero)->get(route('adhesiones.reporte-final', $adhesion))
+            ->assertViewHas('reporte', fn (array $r) => $r['monto_recaudado'] === 5000 && $r['vendidas'] === 1 && $r['disponibles'] === 9)
+            ->assertSee('Gs. 5.000')
+            ->assertDontSee('Gs. 20.000');
+    }
+
+    public function test_las_unidades_extraordinarias_aparecen_aparte_y_no_suman_al_total(): void
+    {
+        $adhesion = $this->adhesion($this->organizacion->id, ['precio_unitario' => 5000, 'cantidad_unidades' => 10]);
+        $this->comprar($adhesion, [1]);
+        $this->actingAs($this->tesorero);
+        app(UnidadExtraordinariaService::class)->registrar($adhesion);
+        app(UnidadExtraordinariaService::class)->registrar($adhesion);
+        $this->travelTo($adhesion->fresh()->fecha_fin->addMinute());
+
+        $this->get(route('adhesiones.reporte-final', $adhesion))
+            ->assertViewHas('reporte', fn (array $r) => $r['extraordinarias'] === 2 && $r['monto_recaudado'] === 5000 && $r['disponibles'] === 9)
+            ->assertSeeInOrder(['Total recaudado', 'Gs. 5.000', 'Unidades extraordinarias', '2'])
+            ->assertDontSee('Gs. 15.000');
+    }
+
+    public function test_administrador_y_tesorero_acceden(): void
+    {
+        $adhesion = $this->adhesion($this->organizacion->id);
+        $this->travelTo($adhesion->fresh()->fecha_fin->addDay());
+
+        foreach ([$this->administrador, $this->tesorero] as $usuario) {
+            $this->actingAs($usuario)->get(route('adhesiones.reporte-final', $adhesion))
+                ->assertOk()
+                ->assertSee('Total recaudado');
+        }
+    }
+
     private function usuario(Rol $rol): User
     {
         return User::factory()->create(['rol' => $rol, 'organizacion_id' => $this->organizacion->id]);
