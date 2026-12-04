@@ -10,7 +10,6 @@ use App\Models\Organizacion;
 use App\Models\Unidad;
 use App\Models\User;
 use App\Services\AdhesionService;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;

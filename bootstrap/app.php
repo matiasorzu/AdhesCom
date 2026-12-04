@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Middleware\DesactivarUsuarioInactivo;
+use App\Http\Middleware\ExigirCambioPassword;
+use App\Http\Middleware\VerificarRol;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -12,7 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'rol' => \App\Http\Middleware\VerificarRol::class,
+            'rol' => VerificarRol::class,
         ]);
 
         // El túnel HTTPS (necesario para la cámara) corre en esta máquina y llega desde
@@ -20,8 +23,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: ['127.0.0.1', '::1']);
 
         $middleware->web(append: [
-            \App\Http\Middleware\DesactivarUsuarioInactivo::class,
-            \App\Http\Middleware\ExigirCambioPassword::class,
+            DesactivarUsuarioInactivo::class,
+            ExigirCambioPassword::class,
         ]);
 
         // Un usuario con sesión iniciada que entra a /login va a su panel.

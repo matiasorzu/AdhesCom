@@ -19,9 +19,7 @@ use Illuminate\View\View;
  */
 class UsuarioOrganizacionController extends Controller
 {
-    public function __construct(private UsuarioOrganizacionService $servicio)
-    {
-    }
+    public function __construct(private UsuarioOrganizacionService $servicio) {}
 
     public function index(Request $request): View
     {
