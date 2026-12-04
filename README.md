@@ -1,8 +1,8 @@
 # AdhesCom
 
-Prototipo de gestión de adhesiones comunitarias: Laravel 12, Blade, Bootstrap y Vite, con base MySQL/MariaDB.
+Prototipo de gestión de adhesiones comunitarias: Laravel 13, Blade, Bootstrap y Vite, con base MySQL/MariaDB.
 
-## Instalación en Windows con XAMPP
+## Instalación en Windows
 
 ### Requisitos
 
@@ -10,25 +10,17 @@ Versiones con las que se desarrolló y probó el proyecto:
 
 | Herramienta | Versión probada | Exigida por el proyecto |
 |---|---|---|
-| PHP (el de XAMPP) | 8.2.35 | `^8.2` (composer.json) |
+| PHP | 8.5.13 | `^8.3` (composer.json) |
 | Composer | 2.10.2 | — |
 | Node.js / npm | 24.22.1 / 11.19.1 | — |
 | MariaDB (instalada aparte, LTS) | 12.3.3 | MySQL o MariaDB con InnoDB |
-| Laravel | 12.70.0 | `^12.0` |
+| Laravel | 13.45.0 | `^13.0` |
 
-De XAMPP se usa solo PHP (`C:\xampp\php\php.exe`, con su `php.ini`), del que dependen `php artisan` y Composer. La MariaDB que trae XAMPP (10.4) ya no tiene soporte: se instala MariaDB por separado, como servicio de Windows, con el instalador MSI de mariadb.org, y la MySQL de XAMPP queda apagada (las dos usan el puerto 3306).
+El proyecto no usa XAMPP. PHP está instalado de forma independiente en `C:\php85`, agregado al `PATH` y con su propio `php.ini` (`C:\php85\php.ini`); de él dependen `php artisan` y Composer. MariaDB se instala por separado, como servicio de Windows, con el instalador MSI de mariadb.org, y arranca con Windows. El servidor de desarrollo es `php artisan serve` (no hace falta Apache) y la base se administra con HeidiSQL, que viene con el instalador de MariaDB.
 
-| Parte de XAMPP | Uso en el proyecto |
-|---|---|
-| PHP | Sí: ejecuta `php artisan serve`, `php artisan test` y Composer. |
-| MySQL/MariaDB | No: la reemplaza el servicio MariaDB. Debe quedar apagada. |
-| Apache | No: el servidor de desarrollo es `php artisan serve`. |
-| Panel de control | No hace falta abrirlo: el servicio MariaDB arranca con Windows. |
-| phpMyAdmin | Opcional (necesita Apache); HeidiSQL lo reemplaza. |
+Si en la computadora hay un XAMPP instalado, su MySQL debe quedar apagada: usa el mismo puerto 3306 que el servicio MariaDB.
 
-No desinstalar XAMPP: se perdería el PHP que usa el proyecto.
-
-Extensiones de PHP que usa el proyecto y vienen activas en XAMPP: `pdo_mysql`, `mbstring`, `openssl`, `fileinfo` y `curl`. No hace falta `gd`: los QR se generan en SVG.
+Extensiones de PHP que usa el proyecto y deben estar activas en `php.ini`: `pdo_mysql`, `mbstring`, `openssl`, `fileinfo` y `curl`. No hace falta `gd`: los QR se generan en SVG.
 
 ### Pasos
 
