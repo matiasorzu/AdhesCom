@@ -93,7 +93,7 @@ Route::middleware('auth')->group(function () {
         ->middleware('rol:administrador_organizacion,tesorero')
         ->name('adhesiones.reporte-final');
 
-    Route::get('/bitacora',[BitacoraController::class, 'index'])
+    Route::get('/bitacora', [BitacoraController::class, 'index'])
         ->middleware('rol:administrador_organizacion')
         ->name('bitacora.index');
 

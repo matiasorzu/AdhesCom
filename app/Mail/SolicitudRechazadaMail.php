@@ -11,9 +11,7 @@ use Illuminate\Mail\Mailables\Envelope;
  */
 class SolicitudRechazadaMail extends Mailable
 {
-    public function __construct(public string $organizacion)
-    {
-    }
+    public function __construct(public string $organizacion) {}
 
     public function envelope(): Envelope
     {

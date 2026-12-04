@@ -12,9 +12,7 @@ use Illuminate\View\View;
 
 class AdhesionController extends Controller
 {
-    public function __construct(private AdhesionService $servicio)
-    {
-    }
+    public function __construct(private AdhesionService $servicio) {}
 
     public function index(): View
     {

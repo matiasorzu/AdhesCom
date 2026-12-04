@@ -16,8 +16,7 @@ class CredencialesOrganizacionMail extends Mailable
         public string $organizacion,
         public string $correo,
         public string $contrasena,
-    ) {
-    }
+    ) {}
 
     public function envelope(): Envelope
     {

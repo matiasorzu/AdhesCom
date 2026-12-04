@@ -19,8 +19,7 @@ class CredencialesUsuarioMail extends Mailable
         public Rol $rol,
         public string $correo,
         public string $contrasena,
-    ) {
-    }
+    ) {}
 
     public function envelope(): Envelope
     {
